@@ -241,7 +241,8 @@
       stroke-linejoin:round;
     }
     /* স্টোরি শেয়ারের পপআপ: ঝাপসা কালো ব্যাকগ্রাউন্ড + সাদা কার্ড (প্রিভিউ, হিন্ট, বাটন) */
-    .storyModal{
+    .storyModal,
+    .specModal{
       position:fixed;
       inset:0;
       z-index:50;
@@ -252,7 +253,8 @@
       backdrop-filter:blur(6px);
       -webkit-backdrop-filter:blur(6px);
     }
-    .storyModal[hidden]{display:none}
+    .storyModal[hidden],
+    .specModal[hidden]{display:none}
     .storyCard{
       position:relative;
       width:min(100%,360px);
@@ -308,6 +310,47 @@
       box-shadow:0 1px 6px rgba(20,20,30,.2);
     }
     /* দুই পাশের হলুদ তীর বাটন (আগের/পরের স্লাইড) */
+    .specSheet{
+      position:relative;
+      width:min(100%,420px);
+      max-height:100%;
+      overflow:auto;
+      padding:22px 20px 18px;
+      border-radius:24px;
+      background:linear-gradient(180deg,#fff,#f3f3f6);
+      box-shadow:0 24px 60px rgba(0,0,0,.35);
+    }
+    .sheetTag{
+      font-size:12px;
+      font-weight:560;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color:var(--accent,#ee2a7b);
+    }
+    .sheetTitle{
+      margin:4px 0 14px;
+      padding-right:32px;
+      font-size:24px;
+      font-weight:560;
+      line-height:1.15;
+      letter-spacing:-.015em;
+    }
+    .sheetRow{
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      padding:10px 0;
+      border-top:1px solid rgba(29,34,43,.09);
+      font-size:13.5px;
+    }
+    .sheetRow dt{flex:none;color:#6a6f78}
+    .sheetRow dd{font-weight:560;text-align:right}
+    .sheetNote{
+      margin-top:12px;
+      font-size:11.5px;
+      line-height:1.45;
+      color:#6a6f78;
+    }
     .arrow{
       position:absolute;
       z-index:5;
@@ -341,8 +384,27 @@
       z-index:4;
       left:50%;
       transform:translateX(-50%);
-      background:rgba(246,246,246,.94);
+      background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(244,244,247,.84));
+      border:1px solid rgba(255,255,255,.6);
+      box-shadow:0 14px 44px rgba(15,10,25,.22),inset 0 1px 0 rgba(255,255,255,.75);
+      backdrop-filter:blur(16px) saturate(1.35);
+      -webkit-backdrop-filter:blur(16px) saturate(1.35);
     }
+    .specPanel::after{
+      content:"";
+      position:absolute;
+      left:24px;
+      right:24px;
+      top:0;
+      height:2px;
+      border-radius:0 0 4px 4px;
+      background:linear-gradient(90deg,transparent,var(--accent,#ee2a7b),transparent);
+      pointer-events:none;
+    }
+    .specPanel.swap .specText,
+    .specPanel.swap .specIcon,
+    .specPanel.swap .panelTitle{animation:specIn .5s cubic-bezier(.22,1,.36,1) both}
+    @keyframes specIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
     /* প্যানেলের উপরের লাইন: "Bike Spec Details" + View Full Specs বাটন */
     .panelHead{
       display:flex;
@@ -351,20 +413,41 @@
       gap:12px;
     }
     .panelTitle{
+      display:block;
+      min-width:0;
+      overflow:hidden;
+      white-space:nowrap;
+      text-overflow:ellipsis;
       line-height:1;
-      font-weight:435;
+      font-weight:560;
       letter-spacing:-.013em;
     }
+    .panelTitle::before{
+      content:"";
+      display:inline-block;
+      width:.46em;
+      height:.46em;
+      margin-right:.6em;
+      border-radius:50%;
+      vertical-align:.06em;
+      background:var(--accent,#ee2a7b);
+      box-shadow:0 0 0 .22em rgba(29,34,43,.06);
+    }
     .specsButton{
-      display:grid;
-      place-items:center;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:.45em;
+      flex:none;
       border-radius:99px;
       background:#fff;
-      box-shadow:0 2px 8px rgba(20,20,30,.07);
+      box-shadow:0 2px 8px rgba(20,20,30,.09),inset 0 0 0 1px rgba(29,34,43,.06);
       font-weight:530;
       letter-spacing:.006em;
       white-space:nowrap;
     }
+    .specsButton::after{content:"\2192";transition:transform .25s}
+    .specsButton:hover::after{transform:translateX(3px)}
     /* ৬টি স্পেক আইটেমের গ্রিড */
     .specList{
       list-style:none;
@@ -372,8 +455,7 @@
     }
     /* প্রতিটি স্পেক আইটেম (আইকন + লেবেল + মান) ও মাঝের আলাদা করা দাগ */
     .specItem{
-      display:grid;
-      grid-template-columns:auto max-content;
+      display:flex;
       align-items:center;
       position:relative;
       min-width:0;
@@ -397,10 +479,15 @@
       stroke-linejoin:round;
       display:block;
       height:auto;
+      flex:none;
+      box-sizing:content-box;
+      padding:6px;
+      border-radius:50%;
+      background:rgba(29,34,43,.06);
     }
     .specText dl{line-height:1.2}
     .specLabel{
-      color:#4b4f57;
+      color:#6a6f78;
       font-weight:400;
       white-space:nowrap;
     }
@@ -435,10 +522,10 @@
         minmax(max-content,176fr);
     }
     .hero.wide .specItem{
-      padding:calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 2) calc(var(--u) * 47);
+      padding:calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 2) calc(var(--u) * 26);
       column-gap:calc(var(--u) * 15);
     }
-    .hero.wide .specItem:nth-child(1){padding-left:calc(var(--u) * 50)}
+    .hero.wide .specItem:nth-child(1){padding-left:calc(var(--u) * 6)}
     .hero.wide .specIcon{width:max(15px,calc(var(--u) * 18))}
     .hero.wide .specLabel{font-size:max(11px,calc(var(--u) * 12.9));letter-spacing:-.02em}
     .hero.wide .specValue{font-size:max(11.5px,calc(var(--u) * 14.5));margin-top:calc(var(--u) * 7.5)}
@@ -593,61 +680,29 @@
       <span>Add Story</span>
     </button>
 
-    <!-- নিচের বাইক স্পেক প্যানেল (রেঞ্জ, টপ স্পিড ইত্যাদি) -->
+    <!-- নিচের বাইক স্পেক প্যানেল: স্লাইড বদলালে ওই বাইকের নাম ও স্পেক নিজে বদলে যায় (ডেটা JS এর BIKES এ) -->
     <section class="specPanel" id="specPanel" aria-labelledby="specTitle">
       <div class="panelHead">
         <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
         <button class="specsButton" id="specsBtn" type="button">View Full Specs</button>
       </div>
-      <ul class="specList">
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M10 20.5S2 13.4 2 8.6a8 8 0 0 1 16 0c0 4.8-8 11.9-8 11.9z"/>
-            <path d="M10 13.6s-4.2-2.2-4.2-5.2a4.2 4.2 0 0 1 8.4 0c0 3-4.2 5.2-4.2 5.2z"/>
-            <circle cx="10" cy="8.5" r=".9"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Range (per tank)</dt><dd class="specValue">310 km</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M10 11.5V2.8a8.7 8.7 0 1 1-6.6 3z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Top Speed</dt><dd class="specValue">299 km/h</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M7.2 2h7.3l-2.4 6.6h5.2L6.8 20.4l2.1-7.8H3.3z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Acceleration</dt><dd class="specValue">2.9 seconds</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <circle cx="10" cy="11" r="2"/>
-            <path d="M10 9C6 7 6.2 2.6 9.4 2.4c3.4-.2 3.5 4 .6 6.6zM12 11c2-4 6.4-3.8 6.6-.6.2 3.4-4 3.5-6.6.6zM10 13c4 2 3.8 6.4.6 6.6-3.4.2-3.5-4-.6-6.6zM8 11c-2 4-6.4 3.8-6.6.6C1.2 8.2 5.4 8.1 8 11z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Cooling</dt><dd class="specValue">Liquid</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 22 22" aria-hidden="true">
-            <path d="m8.6 14.4-6-7.3 4.6-3.8 3.8 4.6 3.8-4.6 4.6 3.8-6 7.3M4.5 9.4l4.6-3.8M17.5 9.4l-4.6-3.8"/>
-            <circle cx="11" cy="15.8" r="3.6"/>
-            <circle cx="11" cy="15.8" r=".9"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Engine Layout</dt><dd class="specValue">1200 cc V4</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M5.4 12.2V5.6A3.6 3.6 0 0 1 9 2h2a3.6 3.6 0 0 1 3.6 3.6v6.6"/>
-            <path d="M5.4 12.2h9.2l2 3.2a1.5 1.5 0 0 1-1.3 2.3H4.7a1.5 1.5 0 0 1-1.3-2.3zM7.4 17.7v2.6M12.6 17.7v2.6"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Seat Capacity</dt><dd class="specValue">2 seats</dd></dl></div>
-        </li>
-      </ul>
+      <ul class="specList" id="specList"></ul>
     </section>
 
     <!-- স্ক্রিন রিডারের জন্য: স্লাইড বদলালে নাম ঘোষণা করে (দেখা যায় না) -->
     <p class="sr-only" id="live" aria-live="polite"></p>
   </main>
+
+  <!-- "View Full Specs" চাপলে খোলা পূর্ণ স্পেক শিট (বর্তমান বাইকের সব তথ্য) -->
+  <div class="specModal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+    <div class="specSheet">
+      <button class="storyClose" id="specClose" type="button" aria-label="Close">×</button>
+      <p class="sheetTag" id="sheetTag"></p>
+      <h3 class="sheetTitle" id="sheetTitle"></h3>
+      <dl id="sheetGrid"></dl>
+      <p class="sheetNote" id="sheetNote"></p>
+    </div>
+  </div>
 
   <!-- স্টোরি শেয়ার পপআপ: প্রিভিউ + Share / Save বাটন -->
   <div class="storyModal" id="storyModal" role="dialog" aria-modal="true" aria-label="Share to story" hidden>
@@ -1132,6 +1187,7 @@
       }
 
       drawBackground();
+      renderSpecIfChanged();
       if (renderer && !glContextLost) renderer.draw(pos, layoutData);
       requestAnimationFrame(tick);
     }
@@ -1518,7 +1574,6 @@
 
     // স্টোরি শেয়ার: স্টোরির ছবিতে বসানো লেখা ও স্পেক (এখানে বদলালে স্টোরিতেও বদলাবে)
     const STORY_WORDS = ['RIDE OUT', 'Taswaf', 'Mead', 'Himal', 'Jihad', 'Omor'];
-    const STORY_STATS = [['299 km/h', 'Top Speed'], ['2.9 sec', 'Acceleration'], ['1200 cc V4', 'Engine']];
     let storyBlob = null, storyUrl = '', storyName = 'halvenmotos.png', storyIdx = 0;
 
     // গোল কোণা বক্স আঁকার হেল্পার
@@ -1574,9 +1629,9 @@
         ctx.drawImage(tex, 540 - 1024 * sc, ground + off - 960 * sc, 2048 * sc, 1024 * sc);
 
         // নিচে স্পেক প্যানেল (Top Speed, Acceleration, Engine)
-        roundRectPath(ctx, 60, 1460, 960, 190, 44);
-        ctx.fillStyle = 'rgba(246,246,246,0.95)'; ctx.fill();
-        STORY_STATS.forEach((st, i) => {
+        const stats = storyStats(idx);
+        if (stats.length) { roundRectPath(ctx, 60, 1460, 960, 190, 44); ctx.fillStyle = 'rgba(246,246,246,0.95)'; ctx.fill(); }
+        stats.forEach((st, i) => {
           const x = 220 + i * 320;
           ctx.fillStyle = '#1d222b'; ctx.font = '560 46px ' + FONT; ctx.fillText(st[0], x, 1545);
           ctx.fillStyle = '#4b4f57'; ctx.font = '400 30px ' + FONT; ctx.fillText(st[1], x, 1595);
@@ -1642,8 +1697,125 @@
       });
     }
 
+    // বাইকের তথ্য (অনলাইন থেকে সংগৃহীত, আনুমানিক)। index = স্লাইড নম্বর। নতুন/ভুল তথ্য এখানেই বদলাও
+    // model = প্যানেলের শিরোনাম, tag = ছোট বর্ণনা, specs = প্যানেলের ৬টি আইটেম [আইকন, লেবেল, মান]
+    // story = স্টোরি ছবিতে যে ৩টি specs আইটেম দেখাবে (specs এর index), more = পূর্ণ স্পেক শিটের সারি, note = নিচের টীকা
+    const R15_V3 = {
+      model: 'Yamaha R15 V3', tag: 'Full-faired sports · 155 cc',
+      specs: [['engine', 'Engine', '155 cc'], ['bolt', 'Power', '19 PS'], ['fan', 'Torque', '14.7 Nm'], ['gauge', 'Top Speed', '~140 km/h'], ['drop', 'Fuel Tank', '11 L'], ['weight', 'Weight', '142 kg']],
+      story: [3, 1, 0],
+      more: [['Engine', 'Liquid-cooled, 4-stroke, SOHC, 4-valve'], ['Displacement', '155 cc'], ['Max power', '~19 PS @ 10,000 rpm'], ['Max torque', '14.7 Nm @ 8,500 rpm'], ['Fuel system', 'Fuel injection'], ['Gearbox', '6-speed, assist & slipper clutch'], ['Top speed', '~140 km/h (approx.)'], ['Mileage', '~40–45 km/l (approx.)'], ['Fuel tank', '11 L'], ['Kerb weight', '137–142 kg'], ['Brakes', 'Disc front & rear, dual-channel ABS (Indian version)'], ['Seat height', '815 mm'], ['Wheelbase', '1,325 mm'], ['Ground clearance', '155–170 mm']],
+      note: 'Figures are approximate and vary by variant and market. Sources: Yamaha Motor, BikeBD, MotorcycleValley, DeshiBiker.'
+    };
+    const BIKES = [
+      {
+        model: 'HalvenMotos Ride Out', tag: 'Concept superbike',
+        specs: [['pin', 'Range (per tank)', '310 km'], ['gauge', 'Top Speed', '299 km/h'], ['bolt', 'Acceleration', '2.9 seconds'], ['fan', 'Cooling', 'Liquid'], ['engine', 'Engine Layout', '1200 cc V4'], ['seat', 'Seat Capacity', '2 seats']],
+        story: [1, 2, 4],
+        more: [['Range (per tank)', '310 km'], ['Top speed', '299 km/h'], ['Acceleration', '2.9 seconds'], ['Cooling', 'Liquid'], ['Engine layout', '1200 cc V4'], ['Seat capacity', '2 seats']],
+        note: 'HalvenMotos concept bike. Figures are indicative.'
+      },
+      {
+        model: 'Taswaf’s bike', tag: 'Details coming soon',
+        specs: [['engine', 'Engine', '—'], ['bolt', 'Power', '—'], ['fan', 'Torque', '—'], ['gauge', 'Top Speed', '—'], ['drop', 'Fuel Tank', '—'], ['weight', 'Weight', '—']],
+        story: [],
+        more: [],
+        note: 'The model details for this bike have not been added yet.'
+      },
+      R15_V3,
+      {
+        model: 'Yamaha R15 V4', tag: 'Full-faired sports · 155 cc',
+        specs: [['engine', 'Engine', '155 cc'], ['bolt', 'Power', '18.4 PS'], ['fan', 'Torque', '14.2 Nm'], ['gauge', 'Top Speed', '~140 km/h'], ['drop', 'Fuel Tank', '11 L'], ['weight', 'Weight', '142 kg']],
+        story: [3, 1, 0],
+        more: [['Engine', 'Liquid-cooled, 4-stroke, SOHC, 4-valve, VVA'], ['Displacement', '155 cc'], ['Max power', '18.4 PS @ 10,000 rpm'], ['Max torque', '14.2 Nm @ 7,500 rpm'], ['Fuel system', 'Fuel injection'], ['Gearbox', '6-speed, assist & slipper clutch'], ['Top speed', '~140–145 km/h (approx.)'], ['Mileage', '~40–45 km/l (approx.)'], ['Fuel tank', '11 L'], ['Kerb weight', '142 kg (with oil & full tank)'], ['Suspension', 'USD front fork, linked-type monoshock'], ['Brakes', '282 mm front disc, dual-channel ABS'], ['Seat height', '815 mm'], ['Wheelbase', '1,325 mm'], ['Ground clearance', '170 mm']],
+        note: 'Figures are approximate and vary by market. Sources: Yamaha Motor, BikeBD, MotorcycleValley, DeshiBiker, Autocar India.'
+      },
+      R15_V3,
+      {
+        model: 'Bajaj Pulsar NS160', tag: 'Naked sports · 160 cc',
+        specs: [['engine', 'Engine', '160 cc'], ['bolt', 'Power', '~16 PS'], ['fan', 'Torque', '14.6 Nm'], ['gauge', 'Top Speed', '~120 km/h'], ['drop', 'Fuel Tank', '12 L'], ['weight', 'Weight', '~148 kg']],
+        story: [3, 1, 0],
+        more: [['Engine', 'Oil-cooled, 4-stroke, single cylinder'], ['Displacement', '160.3 cc'], ['Max power', '~15.5–17 PS @ 8,500–9,000 rpm'], ['Max torque', '14.6 Nm @ 6,500–7,250 rpm'], ['Gearbox', '5-speed'], ['Top speed', '~120 km/h (approx.)'], ['Mileage', '~40–42 km/l (approx.)'], ['Fuel tank', '12 L'], ['Kerb weight', '148–152 kg'], ['Brakes', 'Disc brakes, ABS on Fi ABS variant'], ['Seat height', '805 mm'], ['Wheelbase', '~1,370 mm'], ['Ground clearance', '~167 mm']],
+        note: 'Figures are approximate and vary by version (DTSi / Fi ABS). Sources: BikeBD, MotorcycleBD, MotorcycleValley, Autocar India.'
+      }
+    ];
+
+    // স্পেক আইটেমের আইকন: [viewBox, SVG পাথ]
+    const ICONS = {
+      pin: ['-1 0 22 22', '<path d="M10 20.5S2 13.4 2 8.6a8 8 0 0 1 16 0c0 4.8-8 11.9-8 11.9z"/><path d="M10 13.6s-4.2-2.2-4.2-5.2a4.2 4.2 0 0 1 8.4 0c0 3-4.2 5.2-4.2 5.2z"/><circle cx="10" cy="8.5" r=".9"/>'],
+      gauge: ['-1 0 22 22', '<path d="M10 11.5V2.8a8.7 8.7 0 1 1-6.6 3z"/>'],
+      bolt: ['-1 0 22 22', '<path d="M7.2 2h7.3l-2.4 6.6h5.2L6.8 20.4l2.1-7.8H3.3z"/>'],
+      fan: ['-1 0 22 22', '<circle cx="10" cy="11" r="2"/><path d="M10 9C6 7 6.2 2.6 9.4 2.4c3.4-.2 3.5 4 .6 6.6zM12 11c2-4 6.4-3.8 6.6-.6.2 3.4-4 3.5-6.6.6zM10 13c4 2 3.8 6.4.6 6.6-3.4.2-3.5-4-.6-6.6zM8 11c-2 4-6.4 3.8-6.6.6C1.2 8.2 5.4 8.1 8 11z"/>'],
+      engine: ['0 0 22 22', '<path d="m8.6 14.4-6-7.3 4.6-3.8 3.8 4.6 3.8-4.6 4.6 3.8-6 7.3M4.5 9.4l4.6-3.8M17.5 9.4l-4.6-3.8"/><circle cx="11" cy="15.8" r="3.6"/><circle cx="11" cy="15.8" r=".9"/>'],
+      seat: ['-1 0 22 22', '<path d="M5.4 12.2V5.6A3.6 3.6 0 0 1 9 2h2a3.6 3.6 0 0 1 3.6 3.6v6.6"/><path d="M5.4 12.2h9.2l2 3.2a1.5 1.5 0 0 1-1.3 2.3H4.7a1.5 1.5 0 0 1-1.3-2.3zM7.4 17.7v2.6M12.6 17.7v2.6"/>'],
+      drop: ['0 0 22 22', '<path d="M11 2.5S5 9.4 5 13.6a6 6 0 0 0 12 0C17 9.4 11 2.5 11 2.5z"/><path d="M8.6 14.2a2.6 2.6 0 0 0 2.4 2.4"/>'],
+      weight: ['0 0 22 22', '<circle cx="11" cy="5.2" r="2.2"/><path d="M7.6 8.4h6.8l2.4 10.6H5.2z"/>']
+    };
+
+    const specList = document.getElementById('specList');
+    const specTitle = document.getElementById('specTitle');
+    const specModal = document.getElementById('specModal');
+    const sheetTag = document.getElementById('sheetTag');
+    const sheetTitle = document.getElementById('sheetTitle');
+    const sheetGrid = document.getElementById('sheetGrid');
+    const sheetNote = document.getElementById('sheetNote');
+    let shownSpec = -1;
+
+    // প্যানেলে এই স্লাইডের বাইকের নাম ও ৬টি স্পেক বসানো; accent রং স্লাইডের রং থেকে নেওয়া
+    function renderSpecs(idx) {
+      const b = BIKES[idx]; if (!b) return;
+      const first = shownSpec === -1; shownSpec = idx;
+      specTitle.textContent = b.model;
+      specList.innerHTML = b.specs.map(r => {
+        const ic = ICONS[r[0]];
+        return '<li class="specItem"><svg class="specIcon" viewBox="' + ic[0] + '" aria-hidden="true">' + ic[1] + '</svg><div class="specText"><dl><dt class="specLabel">' + r[1] + '</dt><dd class="specValue">' + r[2] + '</dd></dl></div></li>';
+      }).join('');
+      const ac = colorForAmount(hexToRgb(SLIDES[idx].color), 0.12);
+      document.documentElement.style.setProperty('--accent', 'rgb(' + ac.join(',') + ')');
+      if (!first) { specPanel.classList.remove('swap'); void specPanel.offsetWidth; specPanel.classList.add('swap'); }
+      if (!specModal.hidden) fillSheet(idx);
+    }
+
+    // প্রতি ফ্রেমে চলে: স্লাইড বদলালে (মাঝপথ পেরোলে) প্যানেল আপডেট
+    function renderSpecIfChanged() {
+      const i = mod(Math.round(pos), COUNT);
+      if (i !== shownSpec) renderSpecs(i);
+    }
+
+    // পূর্ণ স্পেক শিটের ভেতরের লেখা বসানো
+    function fillSheet(idx) {
+      const b = BIKES[idx];
+      sheetTag.textContent = b.tag; sheetTitle.textContent = b.model;
+      sheetGrid.innerHTML = b.more.map(r => '<div class="sheetRow"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('');
+      sheetNote.textContent = b.note;
+    }
+
+    function openSheet() {
+      fillSheet(shownSpec < 0 ? 0 : shownSpec);
+      specModal.hidden = false; pausedModal = true; clearTimeout(autoplayTimer);
+    }
+
+    function closeSheet() {
+      specModal.hidden = true; pausedModal = false;
+      if (settled) scheduleAutoplay(2000);
+    }
+
+    function setupSpecs() {
+      specsBtn.addEventListener('click', openSheet);
+      document.getElementById('specClose').addEventListener('click', closeSheet);
+      specModal.addEventListener('click', e => { if (e.target === specModal) closeSheet(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !specModal.hidden) closeSheet(); });
+    }
+
+    // স্টোরি ছবির নিচের ৩টি স্পেক [মান, লেবেল] বের করা
+    function storyStats(idx) {
+      const b = BIKES[idx];
+      return (b.story || []).map(k => [b.specs[k][2], b.specs[k][1]]);
+    }
+
     // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
     function init() {
+      renderSpecs(0);
       setWordFallback(); requestLayout();
       prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
       dragSurface.addEventListener('pointerdown', onPointerDown); window.addEventListener('pointermove', onPointerMove, { passive: false });
@@ -1659,6 +1831,7 @@
       searchInput.addEventListener('blur', () => { pausedFocus = false; if (settled) scheduleAutoplay(2000); });
 
       setupStory();
+      setupSpecs();
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onReducedChange = () => {
