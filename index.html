@@ -617,1419 +617,9 @@
 
     // কাস্টম ছবি সমূহ
     const CUSTOM_BIKE_URL = 'tas.png';   // Index 1 (Blue bike) এর জন্য
-    const CUSTOM_HIMAL_URL = 'himal.png'; // Index 3 (Himal bike)
-    const CUSTOM_MEAD_URL = 'mead.png';  // Index 2 (Brown bike) এর জন্য
-
-    const SLIDES = [
-      { name: 'Magenta satin', color: '#782956', bounds: [92, 122, 1749, 992], marks: [{ x0: 1041, y0: 265.5, x1: 1120, y1: 294.5, half: 7.5 }, { x0: 1053, y0: 255, x1: 1109, y1: 275.5, half: 3.6 }] },
-      { name: 'Deep sapphire', color: '#033878', bounds: [1972, 121, 3636, 996], marks: [{ x0: 2921, y0: 266, x1: 3002, y1: 294.5, half: 7.5 }, { x0: 2940, y0: 257.5, x1: 2984, y1: 275, half: 3.6 }] },
-      { name: 'Cocoa copper', color: '#593429', bounds: [91, 1113, 1748, 1992], marks: [{ x0: 1035, y0: 1258.5, x1: 1118, y1: 1288.5, half: 7.5 }, { x0: 1058, y0: 1249.5, x1: 1114, y1: 1271.5, half: 3.6 }] },
-      { name: 'Violet pearl', color: '#5b44a7', bounds: [1970, 1111, 3636, 1991], marks: [{ x0: 2921, y0: 1260.5, x1: 3002, y1: 1289, half: 7.5 }, { x0: 2939, y0: 1252, x1: 2995, y1: 1272.5, half: 3.6 }] }
-    ];
-
-    const WORD_LETTERS = [
-      { ch: 'R', left: 22.5, right: 185 }, { ch: 'I', left: 214.5, right: 245.5 }, { ch: 'D', left: 282.5, right: 464 }, { ch: 'E', left: 495, right: 640 },
-      { ch: 'O', left: 760, right: 978 }, { ch: 'U', left: 1010, right: 1187 }, { ch: 'T', left: 1212, right: 1379.5 }
-    ];
-
-    const EASE = [0.51, 0, 0, 0.98];
-    const MOVE_MS = 1400;
-    const SIDE_SCALE = 740 / 1240;
-    const SIDE_BLUR = 4.5;
-
-    // সার্চ কীওয়ার্ড (index অনুযায়ী)
-    const SEARCH_KEYS = [
-      ['magenta', 'satin', 'ride', 'pink'],     // 0
-      ['taswaf', 'sapphire', 'deep', 'blue'],   // 1
-      ['mead', 'cocoa', 'copper', 'brown'],     // 2
-      ['himal', 'violet', 'pearl', 'purple']             // 3
-    ];
-
-    const hero = document.getElementById('hero');
-    const dots = document.getElementById('dots');
-    const wordEl = document.getElementById('word');
-    const wordSvg = document.getElementById('wordSvg');
-    const bikeCanvas = document.getElementById('bikeCanvas');
-    const dragSurface = document.getElementById('dragSurface');
-    const prevBtn = document.getElementById('prevBtn');
-    const nextBtn = document.getElementById('nextBtn');
-    const specPanel = document.getElementById('specPanel');
-    const menuBtn = document.getElementById('menuBtn');
-    const contactBtn = document.getElementById('contactBtn');
-    const specsBtn = document.getElementById('specsBtn');
-    const live = document.getElementById('live');
-    const searchInput = document.getElementById('searchInput');
-
-    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-    const mod = (n, m) => ((n % m) + m) % m;
-
-    let W = 0;
-    let H = 0;
-    let dpr = 1;
-    let layoutData = null;
-    let pos = 0;
-    let move = null;
-    let queuedDir = 0;
-    let settled = true;
-    let autoplayTimer = null;
-    let firstAutoplayScheduled = false;
-    let pausedPointer = false;
-    let pausedFocus = false;
-    let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    let fontLoaded = false;
-    let imageReady = false;
-    let revealed = false;
-    let textures = null;
-    let renderer = null;
-    let glContextLost = false;
-
-    const dragState = { id: null, startX: 0, startY: 0, startPos: 0, active: false, samples: [], interruptedTo: null };
-
-    // লেখার ভেরিয়েবল
-    let rideOutHtml = '';
-    let taswafHtml = '';
-    let meadHtml = '';
-    let himalHtml = '';
-
-    function setWordFallback() {
-      rideOutHtml = '<g id="wordRideOut"><text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text></g>';
-      taswafHtml = '<g id="wordTaswaf" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text></g>';
-      meadHtml = '<g id="wordMead" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text></g>';
-      himalHtml = '<g id="wordHimal" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text></g>';
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml;
-    }
-
-    function fitWord() {
-      if (!fontLoaded) {
-        setWordFallback();
-        return;
-      }
-
-      const c = document.createElement('canvas');
-      const ctx = c.getContext('2d');
-      if (!ctx) {
-        setWordFallback();
-        return;
-      }
-
-      ctx.font = '450 100px "Albert Sans"';
-      const mT = ctx.measureText('T');
-      const ascent = mT.actualBoundingBoxAscent;
-      if (!ascent) {
-        setWordFallback();
-        return;
-      }
-
-      const size = 100 * 198.5 / ascent;
-      ctx.font = '450 ' + size + 'px "Albert Sans"';
-
-      let html = '';
-      for (const letter of WORD_LETTERS) {
-        const m = ctx.measureText(letter.ch);
-        const abL = m.actualBoundingBoxLeft;
-        const abR = m.actualBoundingBoxRight;
-        const denom = abL + abR;
-        if (!denom) continue;
-        const sx = (letter.right - letter.left) / denom;
-        const tx = letter.left - 22.5 + abL * sx;
-        html += '<text x="0" y="0" font-size="' + size + '" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" transform="translate(' + tx + ' 198.5) scale(' + sx + ' 1)">' + letter.ch + '</text>';
-      }
-
-      rideOutHtml = '<g id="wordRideOut">' + (html || '<text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text>') + '</g>';
-
-      taswafHtml = '<g id="wordTaswaf" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text>' +
-        '</g>';
-
-      meadHtml = '<g id="wordMead" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text>' +
-        '</g>';
-
-      himalHtml = '<g id="wordHimal" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text>' +
-        '</g>';
-
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml;
-    }
-
-    function loadFont() {
-      if (!document.fonts || !document.fonts.load) {
-        fontLoaded = true; fitWord(); requestLayout(); checkReady(); return;
-      }
-      document.fonts.load('450 100px "Albert Sans"').then(() => document.fonts.ready).catch(() => {}).then(() => {
-        fontLoaded = true; fitWord(); requestLayout(); checkReady();
-      });
-    }
-
-    let layoutQueued = false;
-    function requestLayout() {
-      if (layoutQueued) return;
-      layoutQueued = true;
-      requestAnimationFrame(() => { layoutQueued = false; layout(); });
-    }
-
-    function layout() {
-      W = hero.clientWidth;
-      H = hero.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-      const ratio = H ? W / H : 1;
-      const tier = ratio < 1.2 ? 'tall' : ((H <= 500 || W < 900) ? 'short' : 'wide');
-
-      hero.classList.remove('wide', 'short', 'tall', 'cols-3', 'narrow', 'roomy', 'tablet');
-      hero.classList.add(tier);
-
-      if (tier === 'tall' && W >= 560) hero.classList.add('cols-3');
-      if (tier === 'short' && W < 840) hero.classList.add('cols-3');
-      if (tier === 'tall' && W < 360) hero.classList.add('narrow');
-      if (tier === 'tall' && W < 560 && H >= 720) hero.classList.add('roomy');
-      if (tier === 'tall' && W >= 580 && H >= 900) hero.classList.add('tablet');
-
-      const u = tier === 'wide' ? Math.min(W / 1440, H / 810) : 1;
-      hero.style.setProperty('--u', u + 'px');
-
-      const heroRect = hero.getBoundingClientRect();
-      const panelTop = specPanel.getBoundingClientRect().top - heroRect.top;
-
-      let ox = 0, oy = 0, wordLeft = 0, wordTop = 0, wordWidth = 0, wordCap = 0;
-      let bikeCenterX = 0, bikeCenterY = 0, bikeWidth = 0, ground = 0, step = 1, arrowD = 36;
-      let arrowLeftX = 0, arrowRightX = 0, arrowY = 0;
-
-      if (tier === 'wide') {
-        ox = W / 2 - 720 * u; oy = (H - 810 * u) * 0.5;
-        const room = panelTop - 8 - (oy + 628 * u);
-        if (room < 0) oy += room;
-        wordLeft = ox + 22.5 * u; wordTop = oy + 159 * u; wordWidth = 1357 * u; wordCap = 198.5 * u;
-        bikeCenterX = ox + 710 * u; bikeCenterY = oy + 427 * u; bikeWidth = 762 * u; ground = oy + 628 * u; step = 776 * u;
-        arrowD = Math.max(28, 36 * u); arrowLeftX = ox + 229 * u; arrowRightX = ox + 1197.5 * u; arrowY = oy + 433 * u;
-      } else if (tier === 'short') {
-        const navBottom = 46; const band = panelTop - navBottom;
-        const su = Math.max(0.01, Math.min(W / 1440, (band - 10) / 478));
-        ox = W / 2 - 720 * su; oy = 46 + (band - 478 * su) / 2 - 150 * su;
-        wordLeft = ox + 22.5 * su; wordTop = oy + 159 * su; wordWidth = 1357 * su; wordCap = 198.5 * su;
-        bikeCenterX = ox + 710 * su; bikeCenterY = oy + 427 * su; bikeWidth = 762 * su; ground = oy + 628 * su; step = 776 * su;
-        arrowD = Math.max(28, 36 * su); arrowLeftX = ox + 229 * su; arrowRightX = ox + 1197.5 * su; arrowY = oy + 433 * su;
-      } else {
-        const tablet = hero.classList.contains('tablet');
-        const navBottom = tablet ? 84 : 58; const band = panelTop - navBottom;
-        const wordK = (W - 14) / 1357; const bikeW = 0.92 * W; const overlap = 0.34 * 198.5 * wordK; const bikeH = 0.527 * bikeW;
-        const d = tablet ? 54 : (H >= 720 ? 44 : 38); const gap = 12 + d;
-        const k = Math.min(1, Math.max(0.001, (band - 16 - gap) / (overlap + bikeH)));
-        const top = navBottom + (band - (overlap + bikeH) * k - gap) / 2;
-
-        wordWidth = 1357 * wordK * k; wordCap = 198.5 * wordK * k; wordLeft = W / 2 - wordWidth / 2; wordTop = top;
-        bikeWidth = bikeW * k; bikeCenterX = W / 2; bikeCenterY = top + overlap * k + bikeH * k / 2; ground = top + (overlap + bikeH) * k;
-        step = W / 2 - 0.022 * W + (bikeWidth * SIDE_SCALE) / 2;
-        arrowD = d; arrowLeftX = W / 2 - 0.85 * d; arrowRightX = W / 2 + 0.85 * d; arrowY = ground + 12 + d / 2;
-      }
-
-      wordEl.style.left = wordLeft + 'px'; wordEl.style.top = wordTop + 'px'; wordEl.style.width = wordWidth + 'px'; wordEl.style.height = wordCap + 'px';
-      const cw = Math.max(1, Math.round(W * dpr)); const ch = Math.max(1, Math.round(H * dpr));
-      if (bikeCanvas.width !== cw) bikeCanvas.width = cw;
-      if (bikeCanvas.height !== ch) bikeCanvas.height = ch;
-      if (renderer && renderer.resize) renderer.resize(W, H, dpr);
-
-      prevBtn.style.left = arrowLeftX + 'px'; prevBtn.style.top = arrowY + 'px'; prevBtn.style.width = arrowD + 'px'; prevBtn.style.height = arrowD + 'px';
-      nextBtn.style.left = arrowRightX + 'px'; nextBtn.style.top = arrowY + 'px'; nextBtn.style.width = arrowD + 'px'; nextBtn.style.height = arrowD + 'px';
-
-      const s = bikeWidth / 762; const tileW = Math.max(22, 45.4 * s); const tileH = Math.max(20, 41 * s);
-      dots.style.height = Math.max(0, wordTop + 0.75 * wordCap) + 'px';
-      dots.style.backgroundSize = tileW + 'px ' + tileH + 'px';
-      dots.style.backgroundPosition = mod(W / 2 - tileW / 2, tileW) + 'px ' + (31 * s - tileH / 2) + 'px';
-
-      layoutData = { W, H, wordTop, ground, bikeCenterX, bikeCenterY, bikeWidth, step, arrowD };
-      drawBackground();
-    }
-
-    function hexToRgb(hex) {
-      const h = hex.replace('#', '');
-      return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
-    }
-
-    function currentColor(p) {
-      const i0 = Math.floor(p); const f = p - i0;
-      const c0 = hexToRgb(SLIDES[mod(i0, 4)].color); const c1 = hexToRgb(SLIDES[mod(i0 + 1, 4)].color);
-      return [Math.round(c0[0] + (c1[0] - c0[0]) * f), Math.round(c0[1] + (c1[1] - c0[1]) * f), Math.round(c0[2] + (c1[2] - c0[2]) * f)];
-    }
-
-    function colorForAmount(c, t) {
-      if (t < 0) return [Math.round(clamp(c[0] * (1 + t), 0, 255)), Math.round(clamp(c[1] * (1 + t), 0, 255)), Math.round(clamp(c[2] * (1 + t), 0, 255))];
-      return [Math.round(clamp(c[0] + (255 - c[0]) * t, 0, 255)), Math.round(clamp(c[1] + (255 - c[1]) * t, 0, 255)), Math.round(clamp(c[2] + (255 - c[2]) * t, 0, 255))];
-    }
-
-    function drawBackground() {
-      if (!layoutData) return;
-      const rows = [0, 70, 120, 200, 248, 300, 380, 450, 530, 610, 700, 810];
-      const amounts = [-0.34, -0.26, -0.20, -0.08, 0, 0.08, 0.21, 0.36, 0.53, 0.66, 0.755, 0.82];
-      const anchors = [[0, 0], [159, layoutData.wordTop], [628, layoutData.ground], [810, H]];
-
-      function rowToPx(row) {
-        if (row <= 0) return 0;
-        if (row >= 810) return H;
-        for (let i = 0; i < anchors.length - 1; i++) {
-          const r0 = anchors[i][0], p0 = anchors[i][1], r1 = anchors[i + 1][0], p1 = anchors[i + 1][1];
-          if (row <= r1) return clamp(p0 + (p1 - p0) * ((row - r0) / (r1 - r0 || 1)), 0, H);
-        }
-        return H;
-      }
-
-      const c = currentColor(pos);
-      const stops = [];
-      for (let i = 0; i < rows.length; i++) {
-        const px = rowToPx(rows[i]); const cc = colorForAmount(c, amounts[i]);
-        stops.push('rgb(' + cc[0] + ',' + cc[1] + ',' + cc[2] + ') ' + px + 'px');
-      }
-      hero.style.background = 'linear-gradient(to bottom,' + stops.join(',') + ')';
-    }
-
-    function bezier(t, p1, p2) { const mt = 1 - t; return 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t; }
-    function ease(x) {
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (bezier(mid, EASE[0], EASE[2]) < x) lo = mid; else hi = mid; }
-      return bezier((lo + hi) / 2, EASE[1], EASE[3]);
-    }
-    function inverseEase(y) {
-      let lo = 0, hi = 1;
-      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (bezier(mid, EASE[1], EASE[3]) < y) lo = mid; else hi = mid; }
-      return bezier((lo + hi) / 2, EASE[0], EASE[2]);
-    }
-
-    function announce(to) { live.textContent = SLIDES[mod(Math.round(to), 4)].name; }
-
-    function startMove(to, opts) {
-      const manual = !!(opts && opts.manual);
-      clearTimeout(autoplayTimer);
-      if (manual) announce(to);
-      if (reduced) { pos = to; move = null; settled = true; return; }
-      move = { from: pos, to, start: performance.now() };
-      settled = false;
-    }
-
-    function onSettled() {
-      settled = true;
-      if (queuedDir) { const d = queuedDir; queuedDir = 0; startMove(Math.round(pos) + d, { manual: true }); }
-      else scheduleAutoplay(2000);
-    }
-
-    function go(dir, manual) {
-      if (dragState.active) return;
-      if (move) { queuedDir = dir; return; }
-      startMove(Math.round(pos) + dir, { manual: !!manual });
-    }
-
-    // ===== Search system =====
-    function findSlide(q) {
-      q = q.trim().toLowerCase();
-      if (q.length < 2) return -1;
-      for (let i = 0; i < SEARCH_KEYS.length; i++) {
-        if (SEARCH_KEYS[i].some(k => k.startsWith(q))) return i;
-      }
-      return -1;
-    }
-
-    function goToIndex(target) {
-      if (dragState.active) return;
-      queuedDir = 0;
-      const base = move ? move.to : Math.round(pos);
-      const delta = mod(target - base + 2, 4) - 2; // shortest path
-      if (delta === 0) return;
-      startMove(base + delta, { manual: true });
-    }
-
-    function runSearch(isEnter) {
-      const q = searchInput.value;
-      const idx = findSlide(q);
-      if (idx >= 0) {
-        searchInput.classList.remove('nomatch');
-        goToIndex(idx);
-      } else if (isEnter && q.trim()) {
-        searchInput.classList.remove('nomatch');
-        void searchInput.offsetWidth;
-        searchInput.classList.add('nomatch');
-      }
-    }
-    // =========================
-
-    function scheduleAutoplay(delay) {
-      clearTimeout(autoplayTimer);
-      if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || document.hidden) return;
-      autoplayTimer = setTimeout(() => {
-        if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || document.hidden) return;
-        startMove(Math.round(pos) + 1, { manual: false });
-      }, typeof delay === 'number' ? delay : 2000);
-    }
-
-    function startFirstAutoplay() {
-      if (firstAutoplayScheduled || reduced || !renderer || glContextLost || !revealed) return;
-      firstAutoplayScheduled = true;
-      setTimeout(() => scheduleAutoplay(2000), 1000);
-    }
-
-    function tick(now) {
-      if (move) {
-        const x = clamp((now - move.start) / MOVE_MS, 0, 1);
-        pos = move.from + (move.to - move.from) * ease(x);
-        if (x >= 1) { pos = move.to; move = null; onSettled(); }
-      }
-
-      // === লেখা পরিবর্তন করার লজিক (Taswaf এবং Mead) ===
-      const elRideOut = document.getElementById('wordRideOut');
-      const elTaswaf = document.getElementById('wordTaswaf');
-      const elMead = document.getElementById('wordMead');
-      const elHimal = document.getElementById('wordHimal');
-
-      if (elRideOut && elTaswaf && elMead && elHimal) {
-        const localPos = mod(pos, 4);
-
-        let diffTaswaf = Math.abs(localPos - 1);
-        diffTaswaf = Math.min(diffTaswaf, 4 - diffTaswaf);
-        const taswafOpacity = Math.max(0, 1 - diffTaswaf);
-
-        let diffMead = Math.abs(localPos - 2);
-        diffMead = Math.min(diffMead, 4 - diffMead);
-        const meadOpacity = Math.max(0, 1 - diffMead);
-
-        let diffHimal = Math.abs(localPos - 3);
-        diffHimal = Math.min(diffHimal, 4 - diffHimal);
-        const himalOpacity = Math.max(0, 1 - diffHimal);
-
-        elTaswaf.style.opacity = taswafOpacity;
-        elMead.style.opacity = meadOpacity;
-        elHimal.style.opacity = himalOpacity;
-        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity);
-      }
-      // =================================
-
-      drawBackground();
-      if (renderer && !glContextLost) renderer.draw(pos, layoutData);
-      requestAnimationFrame(tick);
-    }
-
-    function onPointerDown(e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      if (dragState.id !== null) return;
-      if (move) { dragState.interruptedTo = move.to; move = null; settled = false; }
-      else dragState.interruptedTo = null;
-      queuedDir = 0; clearTimeout(autoplayTimer);
-      dragState.id = e.pointerId; dragState.startX = e.clientX; dragState.startY = e.clientY;
-      dragState.startPos = pos; dragState.active = false; dragState.samples = [{ t: performance.now(), x: e.clientX }];
-      pausedPointer = true;
-      try { dragSurface.setPointerCapture(e.pointerId); } catch (err) {}
-    }
-
-    function onPointerMove(e) {
-      if (e.pointerId !== dragState.id) return;
-      const dx = e.clientX - dragState.startX; const dy = e.clientY - dragState.startY;
-      if (!dragState.active) {
-        if (Math.abs(dx) > 5 && Math.abs(dx) > Math.abs(dy)) { dragState.active = true; dragSurface.classList.add('dragging'); }
-        else if (Math.abs(dy) > 5 && Math.abs(dy) > Math.abs(dx)) { endDrag(e, true); return; }
-      }
-      if (!dragState.active) return;
-      e.preventDefault();
-      if (!layoutData) return;
-      pos = dragState.startPos - dx / Math.max(1, layoutData.step);
-      const now = performance.now(); dragState.samples.push({ t: now, x: e.clientX });
-      while (dragState.samples.length && now - dragState.samples[0].t > 90) dragState.samples.shift();
-    }
-
-    function endDrag(e, cancelled) {
-      if (e.pointerId !== dragState.id) return;
-      const wasActive = dragState.active; const interruptedTo = dragState.interruptedTo;
-      if (wasActive) {
-        let speed = 0; const samples = dragState.samples;
-        if (samples.length > 1) {
-          const last = samples[samples.length - 1]; const first = samples[0];
-          if (performance.now() - last.t < 90) { const dt = last.t - first.t; if (dt > 0) speed = (last.x - first.x) / dt; }
-        }
-        let target = Math.round(pos);
-        if (!cancelled && Math.abs(speed) > 0.45) target = speed < 0 ? Math.ceil(pos) : Math.floor(pos);
-        announce(target);
-        if (reduced) { pos = target; settled = true; move = null; }
-        else {
-          const remaining = Math.min(1, Math.abs(target - pos)); const dir = Math.sign(target - pos);
-          move = { from: target - dir, to: target, start: performance.now() - inverseEase(1 - remaining) * MOVE_MS };
-          settled = false;
-        }
-      } else {
-        if (interruptedTo != null) startMove(interruptedTo, { manual: true });
-        else { pos = Math.round(pos); settled = true; }
-      }
-      dragState.id = null; dragState.active = false; dragState.interruptedTo = null;
-      pausedPointer = false; dragSurface.classList.remove('dragging');
-      try { dragSurface.releasePointerCapture(e.pointerId); } catch (err) {}
-      if (!move && settled) scheduleAutoplay(2000);
-    }
-
-    function onPointerUp(e) { if (e.pointerId === dragState.id) endDrag(e, false); }
-    function onPointerCancel(e) { if (e.pointerId === dragState.id) endDrag(e, true); }
-    function onLostPointerCapture(e) { if (e.pointerId === dragState.id) endDrag(e, true); }
-
-    function sampleRGB(orig, w, h, x, y, out) {
-      if (x < 0) x = 0; else if (x > w - 1) x = w - 1;
-      if (y < 0) y = 0; else if (y > h - 1) y = h - 1;
-      const x0 = Math.floor(x), y0 = Math.floor(y), x1 = Math.min(w - 1, x0 + 1), y1 = Math.min(h - 1, y0 + 1);
-      const fx = x - x0, fy = y - y0;
-      for (let c = 0; c < 3; c++) {
-        const v00 = orig[(y0 * w + x0) * 4 + c], v10 = orig[(y0 * w + x1) * 4 + c], v01 = orig[(y1 * w + x0) * 4 + c], v11 = orig[(y1 * w + x1) * 4 + c];
-        out[c] = v00 * (1 - fx) * (1 - fy) + v10 * fx * (1 - fy) + v01 * (1 - fx) * fy + v11 * fx * fy;
-      }
-    }
-
-    function avgAlong(orig, w, h, cx, cy, ux, uy, out) {
-      const tmp = [0, 0, 0];
-      out[0] = 0; out[1] = 0; out[2] = 0;
-      for (const k of [-3, 0, 3]) { sampleRGB(orig, w, h, cx + ux * k, cy + uy * k, tmp); out[0] += tmp[0]; out[1] += tmp[1]; out[2] += tmp[2]; }
-      out[0] /= 3; out[1] /= 3; out[2] /= 3;
-    }
-
-    function paintMark(data, orig, w, h, mark, cropLeft, cropTop, scale) {
-      const ax = mark.x0 * scale - cropLeft, ay = mark.y0 * scale - cropTop;
-      const bx = mark.x1 * scale - cropLeft, by = mark.y1 * scale - cropTop;
-      const half = mark.half * scale;
-      const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
-      if (len < 0.001) return;
-      const ux = dx / len, uy = dy / len, nx = -uy, ny = ux;
-      const minX = Math.max(0, Math.floor(Math.min(ax, bx) - half - 20)), maxX = Math.min(w - 1, Math.ceil(Math.max(ax, bx) + half + 20));
-      const minY = Math.max(0, Math.floor(Math.min(ay, by) - half - 20)), maxY = Math.min(h - 1, Math.ceil(Math.max(ay, by) + half + 20));
-      const samplePlus = [0, 0, 0], sampleMinus = [0, 0, 0];
-
-      for (let y = minY; y <= maxY; y++) {
-        for (let x = minX; x <= maxX; x++) {
-          const px = x + 0.5, py = y + 0.5, rx = px - ax, ry = py - ay;
-          const along = rx * ux + ry * uy, n = rx * nx + ry * ny;
-          const out = Math.max(-3 - along, along - len - 3, 0);
-          const band = clamp((half + 1.5 - Math.abs(n)) / 2.5, 0, 1);
-          const weight = band * Math.max(0, 1 - out / 4);
-          if (weight <= 0.0001) continue;
-          const projx = ax + ux * along, projy = ay + uy * along;
-          avgAlong(orig, w, h, projx + nx * (half + 2), projy + ny * (half + 2), ux, uy, samplePlus);
-          avgAlong(orig, w, h, projx - nx * (half + 2), projy - ny * (half + 2), ux, uy, sampleMinus);
-          const mix = clamp((n + half) / (2 * half), 0, 1), idx = (y * w + x) * 4;
-          for (let c = 0; c < 3; c++) {
-            const fill = sampleMinus[c] * (1 - mix) + samplePlus[c] * mix;
-            data[idx + c] = data[idx + c] * (1 - weight) + fill * weight;
-          }
-        }
-      }
-    }
-
-    function drawShadow(ctx, cx, cy, rx, ry, a) {
-      ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry);
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g.addColorStop(0, 'rgba(10,7,10,' + a + ')');
-      g.addColorStop(0.45, 'rgba(10,7,10,' + (a * 0.55) + ')');
-      g.addColorStop(1, 'rgba(10,7,10,0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    }
-
-    function buildTextures(img) {
-      const scale = img.naturalWidth / 3840;
-      return SLIDES.map(slide => {
-        const l = Math.round(slide.bounds[0] * scale), t = Math.round(slide.bounds[1] * scale);
-        const r = Math.round(slide.bounds[2] * scale), b = Math.round(slide.bounds[3] * scale);
-        const cw = Math.max(1, r - l), ch = Math.max(1, b - t);
-        const crop = document.createElement('canvas'); crop.width = cw; crop.height = ch;
-        const cctx = crop.getContext('2d'); cctx.drawImage(img, l, t, cw, ch, 0, 0, cw, ch);
-        const imageData = cctx.getImageData(0, 0, cw, ch);
-        const original = new Uint8ClampedArray(imageData.data), data = imageData.data;
-
-        for (let i = 3; i < data.length; i += 4) {
-          const a = data[i]; data[i] = a < 8 ? 0 : Math.min(255, Math.round((a - 6) * 255 / 236));
-        }
-        for (const mark of slide.marks) paintMark(data, original, cw, ch, mark, l, t, scale);
-        cctx.putImageData(imageData, 0, 0);
-
-        const out = document.createElement('canvas'); out.width = 2048; out.height = 1024;
-        const octx = out.getContext('2d');
-        drawShadow(octx, 1024, 954, 1010, 58, 0.30); drawShadow(octx, 1024, 956, 720, 34, 0.26);
-        drawShadow(octx, 134 + 0.158 * 1780, 957, 300, 26, 0.85); drawShadow(octx, 134 + 0.843 * 1780, 957, 300, 26, 0.85);
-        const bikeW = 1780; const bikeH = ch * (bikeW / cw);
-        octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
-        octx.drawImage(crop, 134, 960 - bikeH, bikeW, bikeH);
-        return out;
-      });
-    }
-
-    function processCustomBike(img) {
-      const temp = document.createElement('canvas');
-      temp.width = img.naturalWidth; temp.height = img.naturalHeight;
-      const tCtx = temp.getContext('2d'); tCtx.drawImage(img, 0, 0);
-
-      const imgData = tCtx.getImageData(0, 0, temp.width, temp.height);
-      const data = imgData.data;
-      let hasAlpha = false;
-      for (let i = 3; i < data.length; i += 4) { if (data[i] < 250) { hasAlpha = true; break; } }
-      // সাদা ব্যাকগ্রাউন্ড রিমুভ
-      for (let i = 0; i < data.length; i += 4) {
-        if (!hasAlpha && data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
-      }
-      tCtx.putImageData(imgData, 0, 0);
-
-      // Auto-Crop বাউন্ডারি বের করা
-      let minX = temp.width, minY = temp.height, maxX = 0, maxY = 0;
-      for (let y = 0; y < temp.height; y++) {
-        for (let x = 0; x < temp.width; x++) {
-          if (data[(y * temp.width + x) * 4 + 3] > 10) {
-            if (x < minX) minX = x; if (x > maxX) maxX = x;
-            if (y < minY) minY = y; if (y > maxY) maxY = y;
-          }
-        }
-      }
-
-      const cropW = maxX - minX + 1; const cropH = maxY - minY + 1;
-      if (cropW <= 0 || cropH <= 0) return temp; // Fallback
-
-      const out = document.createElement('canvas'); out.width = 2048; out.height = 1024;
-      const ctx = out.getContext('2d');
-
-      drawShadow(ctx, 1024, 954, 1010, 58, 0.30); drawShadow(ctx, 1024, 956, 720, 34, 0.26);
-      drawShadow(ctx, 134 + 0.158 * 1780, 957, 300, 26, 0.85); drawShadow(ctx, 134 + 0.843 * 1780, 957, 300, 26, 0.85);
-
-      const maxW = 1780; const maxH = 960;
-      const scale = Math.min(maxW / cropW, maxH / cropH);
-      const drawW = cropW * scale; const drawH = cropH * scale;
-      const drawX = 134 + (maxW - drawW) / 2;
-      const drawY = 960 - drawH;
-
-      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(temp, minX, minY, cropW, cropH, drawX, drawY, drawW, drawH);
-
-      return out;
-    }
-
-    function getQuads(p, layout) {
-      if (!layout) return [];
-      const bikeCenterX = layout.bikeCenterX, bikeCenterY = layout.bikeCenterY, bikeWidth = layout.bikeWidth;
-      const step = Math.max(0.000001, layout.step);
-      const reach = Math.ceil((W / 2 + 0.4 * bikeWidth) / step) + 1;
-      const base = Math.floor(p), items = [];
-
-      for (let i = base - reach; i <= base + reach; i++) {
-        const o = i - p; const t = Math.min(1, Math.abs(o));
-        const s = 1 + (SIDE_SCALE - 1) * t;
-        const cx = bikeCenterX + o * step; const q = bikeWidth * s / 1780;
-        const left = cx - 1024 * q; const top = bikeCenterY - 490.5 * q;
-        const w = 2048 * q; const h = 1024 * q; const sigma = SIDE_BLUR * (bikeWidth / 762) * t;
-
-        if (left > W + 20 || left + w < -20 || top > H + 20 || top + h < -20) continue;
-        items.push({ tex: mod(i, 4), o, left, top, w, h, sigma });
-      }
-      items.sort((a, b) => Math.abs(b.o) - Math.abs(a.o));
-      return items;
-    }
-
-    function compileShader(gl, type, src) {
-      const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(sh); gl.deleteShader(sh); throw new Error(log || 'shader compile failed'); }
-      return sh;
-    }
-
-    function createProgram(gl, vsSrc, fsSrc) {
-      const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc); const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
-      const program = gl.createProgram(); gl.attachShader(program, vs); gl.attachShader(program, fs); gl.linkProgram(program);
-      gl.deleteShader(vs); gl.deleteShader(fs);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { const log = gl.getProgramInfoLog(program); gl.deleteProgram(program); throw new Error(log || 'program link failed'); }
-      return program;
-    }
-
-    function create2DRenderer(canvases) {
-      const ctx = bikeCanvas.getContext('2d'); if (!ctx) return null;
-      return {
-        resize() {},
-        draw(p, layout) {
-          ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, bikeCanvas.width, bikeCanvas.height);
-          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-          const items = getQuads(p, layout);
-          for (const it of items) {
-            ctx.save(); ctx.filter = it.sigma > 0.06 ? 'blur(' + it.sigma + 'px)' : 'none';
-            ctx.drawImage(canvases[it.tex], it.left, it.top, it.w, it.h); ctx.restore();
-          }
-        }
-      };
-    }
-
-    function createRenderer(canvases) {
-      const gl = bikeCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
-      if (!gl) return create2DRenderer(canvases);
-
-      try {
-        const vsSrc = [
-          'attribute vec2 a_pos; uniform vec2 u_res; uniform vec4 u_rect; uniform vec4 u_uv; varying vec2 v_uv;',
-          'void main(){ vec2 p = u_rect.xy + a_pos * u_rect.zw;',
-          'vec2 clip = vec2(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0);',
-          'gl_Position = vec4(clip, 0.0, 1.0); v_uv = mix(u_uv.xy, u_uv.zw, a_pos); }'
-        ].join('\n');
-        const fsSrc = [
-          'precision highp float; varying vec2 v_uv; uniform sampler2D u_tex;',
-          'uniform vec2 u_sigmaUV; uniform float u_blur; uniform float u_mipBias;',
-          'void main(){ if (u_blur < 0.5) { gl_FragColor = texture2D(u_tex, v_uv, u_mipBias); }',
-          'else { float total = 0.0; vec4 sum = vec4(0.0);',
-          'for (int i = 0; i < 28; i++) { float f = float(i) + 0.5; float r = sqrt(f / 28.0);',
-          'float a = f * 2.399963; float w = exp(-2.0 * r * r); vec2 off = vec2(cos(a), sin(a)) * r * u_sigmaUV;',
-          'sum += texture2D(u_tex, v_uv + off, u_mipBias) * w; total += w; } gl_FragColor = sum / total; } }'
-        ].join('\n');
-
-        const program = createProgram(gl, vsSrc, fsSrc);
-        const loc = { res: gl.getUniformLocation(program, 'u_res'), rect: gl.getUniformLocation(program, 'u_rect'), uv: gl.getUniformLocation(program, 'u_uv'), tex: gl.getUniformLocation(program, 'u_tex'), sigma: gl.getUniformLocation(program, 'u_sigmaUV'), blur: gl.getUniformLocation(program, 'u_blur'), bias: gl.getUniformLocation(program, 'u_mipBias') };
-        const buffer = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
-        const aPos = gl.getAttribLocation(program, 'a_pos'); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-        gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-
-        const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
-        const glTextures = canvases.map(canvas => {
-          const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-          gl.generateMipmap(gl.TEXTURE_2D);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-          gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-          if (anisoExt) { const max = gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT); gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, max)); }
-          return tex;
-        });
-
-        return {
-          resize() {},
-          draw(p, layout) {
-            gl.viewport(0, 0, bikeCanvas.width, bikeCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-            const items = getQuads(p, layout); if (!items.length) return;
-            gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-
-            for (const it of items) {
-              const sigma = it.sigma; let pad = 0, uvL = 0, uvT = 0, uvR = 1, uvB = 1, blur = 0, sx = 0, sy = 0, bias = -0.35;
-              if (sigma > 0.06) {
-                pad = 2.2 * sigma; uvL = -pad / it.w; uvT = -pad / it.h; uvR = 1 + pad / it.w; uvB = 1 + pad / it.h;
-                blur = 1; sx = 2 * sigma / it.w; sy = 2 * sigma / it.h; bias = Math.log2(Math.max(1, sigma * dpr * 0.55));
-              }
-              gl.uniform2f(loc.res, W, H); gl.uniform4f(loc.rect, it.left - pad, it.top - pad, it.w + 2 * pad, it.h + 2 * pad);
-              gl.uniform4f(loc.uv, uvL, uvT, uvR, uvB); gl.uniform1f(loc.blur, blur); gl.uniform2f(loc.sigma, sx, sy); gl.uniform1f(loc.bias, bias);
-              gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, glTextures[it.tex]); gl.uniform1i(loc.tex, 0);
-              gl.drawArrays(gl.TRIANGLES, 0, 6);
-            }
-          }
-        };
-      } catch (err) { return create2DRenderer(canvases); }
-    }
-
-    function loadImage(url) {
-      return new Promise((resolve, reject) => {
-        const img = new Image(); img.crossOrigin = 'anonymous';
-        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL);
-        img.onload = () => resolve(img);
-        img.onerror = () => {
-          if (!isCustom && !triedPng) { triedPng = true; img.src = PNG_URL; }
-          else reject(new Error('image failed: ' + url));
-        };
-        img.src = url;
-      });
-    }
-
-    function checkReady() { if (fontLoaded && imageReady && !revealed) reveal(); }
-
-    function reveal() {
-      if (revealed) return; revealed = true; hero.classList.remove('pending');
-      if (!reduced) {
-        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [prevBtn, 150], [nextBtn, 150], [specPanel, 150]];
-        for (const [el, delay] of items) {
-          if (!el) continue;
-          el.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 850, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
-        }
-      }
-      startFirstAutoplay();
-    }
-
-    function updateFocusPause() {
-      const focused = [menuBtn, contactBtn, specsBtn, prevBtn, nextBtn].some(btn => { try { return btn.matches(':focus-visible'); } catch (err) { return false; } });
-      if (searchInput === document.activeElement) return; // সার্চ করার সময় pause থাকবে
-      if (focused !== pausedFocus) { pausedFocus = focused; if (pausedFocus) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); }
-    }
-
-    function init() {
-      setWordFallback(); requestLayout();
-      prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
-      dragSurface.addEventListener('pointerdown', onPointerDown); window.addEventListener('pointermove', onPointerMove, { passive: false });
-      window.addEventListener('pointerup', onPointerUp); window.addEventListener('pointercancel', onPointerCancel); dragSurface.addEventListener('lostpointercapture', onLostPointerCapture);
-      document.addEventListener('focusin', () => setTimeout(updateFocusPause, 0)); document.addEventListener('focusout', () => setTimeout(updateFocusPause, 0));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); });
-
-      // সার্চ ইভেন্ট
-      searchInput.addEventListener('input', () => runSearch(false));
-      searchInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') { e.preventDefault(); runSearch(true); searchInput.blur(); }
-      });
-      searchInput.addEventListener('focus', () => { pausedFocus = true; clearTimeout(autoplayTimer); });
-      searchInput.addEventListener('blur', () => { pausedFocus = false; if (settled) scheduleAutoplay(2000); });
-
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const onReducedChange = () => {
-        reduced = mq.matches;
-        if (reduced) { clearTimeout(autoplayTimer); if (move) { pos = move.to; move = null; settled = true; } }
-        else if (settled) scheduleAutoplay(2000);
-      };
-      if (mq.addEventListener) mq.addEventListener('change', onReducedChange); else if (mq.addListener) mq.addListener(onReducedChange);
-
-      bikeCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glContextLost = true; clearTimeout(autoplayTimer); });
-      bikeCanvas.addEventListener('webglcontextrestored', () => {
-        glContextLost = false;
-        if (textures) { renderer = createRenderer(textures); firstAutoplayScheduled = false; if (revealed) startFirstAutoplay(); }
-      });
-
-      if (window.ResizeObserver) new ResizeObserver(() => requestLayout()).observe(hero);
-      else window.addEventListener('resize', requestLayout);
-
-      loadFont();
-
-      Promise.all([
-        loadImage(WEBP_URL),
-        loadImage(CUSTOM_BIKE_URL).catch(() => null),
-        loadImage(CUSTOM_MEAD_URL).catch(() => null),
-        loadImage(CUSTOM_HIMAL_URL).catch(() => null)
-      ])
-      .then(([sheet, customImg, meadImg, himalImg]) => {
-        try {
-          textures = buildTextures(sheet);
-          if (customImg) textures[1] = processCustomBike(customImg);
-          if (meadImg) textures[2] = processCustomBike(meadImg);
-          if (himalImg) textures[3] = processCustomBike(himalImg);
-          renderer = createRenderer(textures);
-        } catch (err) { console.error("Texture processing failed", err); renderer = null; }
-        imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
-      })
-      .catch((err) => { console.error("Image load failed", err); imageReady = true; checkReady(); });
-
-      requestAnimationFrame(tick); setTimeout(reveal, 6000);
-    }
-
-    init();
-  })();
-  </script>
-</body>
-</html>
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>HalvenMotos | Ride Out</title>
-  <meta name="description" content="HalvenMotos superbikes in four satin pearl paints: magenta satin, deep sapphire, cocoa copper and violet pearl.">
-  <link rel="icon" href="data:,">
-  <script>document.documentElement.classList.add('js');</script>
-  <link rel="preconnect" href="https://images.higgs.ai" crossorigin>
-  <link rel="preload" href="https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2" as="font" type="font/woff2" crossorigin>
-  <style>
-    @font-face{
-      font-family:"Albert Sans";
-      src:url("https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2") format("woff2");
-      font-weight:400 600;
-      font-style:normal;
-      font-display:swap;
-    }
-    *{box-sizing:border-box;margin:0;padding:0}
-    html,body{height:100%}
-    body{
-      overflow:hidden;
-      color:#1d222b;
-      background:#782956;
-      font-family:"Albert Sans",Arial,sans-serif;
-      -webkit-font-smoothing:antialiased;
-      -moz-osx-font-smoothing:grayscale;
-      text-size-adjust:100%;
-      -webkit-text-size-adjust:100%;
-    }
-    button{
-      font:inherit;
-      color:inherit;
-      border:0;
-      background:none;
-      cursor:pointer;
-      -webkit-tap-highlight-color:transparent;
-    }
-    :focus-visible{outline:2px solid #fff;outline-offset:3px}
-    .specPanel :focus-visible{outline-color:#1d222b}
-    svg{display:block}
-    .sr-only{
-      position:absolute!important;
-      width:1px!important;
-      height:1px!important;
-      padding:0!important;
-      margin:-1px!important;
-      overflow:hidden!important;
-      clip:rect(0,0,0,0)!important;
-      white-space:nowrap!important;
-      border:0!important;
-    }
-
-    .hero{
-      --u:1px;
-      position:relative;
-      width:100%;
-      height:100vh;
-      height:100svh;
-      overflow:hidden;
-      isolation:isolate;
-      background:linear-gradient(to bottom,#782956,#782956);
-    }
-
-    .js .hero.pending .word,
-    .js .hero.pending .bikeCanvas,
-    .js .hero.pending .nav,
-    .js .hero.pending .arrow,
-    .js .hero.pending .searchBox,
-    .js .hero.pending .specPanel{
-      opacity:0;
-    }
-
-    .dots{
-      position:absolute;
-      z-index:0;
-      top:0;
-      left:0;
-      width:100%;
-      pointer-events:none;
-      background-image:radial-gradient(circle,rgba(255,255,255,.29) 0,rgba(255,255,255,.29) 1.15px,transparent 1.75px);
-      background-repeat:repeat;
-      mask-image:linear-gradient(to bottom,#000 25%,transparent 100%);
-      -webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 100%);
-    }
-
-    .word{
-      position:absolute;
-      z-index:1;
-      pointer-events:none;
-      user-select:none;
-      -webkit-user-select:none;
-      color:#fff;
-      overflow:visible;
-    }
-    .word svg{
-      width:100%;
-      height:100%;
-      overflow:visible;
-      display:block;
-    }
-    .word text{
-      fill:#fff;
-      font-family:"Albert Sans",Arial,sans-serif;
-      font-weight:450;
-    }
-
-    .bikeCanvas{
-      position:absolute;
-      z-index:2;
-      inset:0;
-      width:100%;
-      height:100%;
-      pointer-events:none;
-    }
-
-    .dragSurface{
-      position:absolute;
-      z-index:3;
-      inset:0;
-      touch-action:pan-y;
-      cursor:grab;
-      user-select:none;
-      -webkit-user-select:none;
-      -webkit-tap-highlight-color:transparent;
-    }
-    .dragSurface.dragging{cursor:grabbing}
-
-    .nav{
-      position:absolute;
-      z-index:4;
-      top:0;
-      left:0;
-      right:0;
-      pointer-events:none;
-    }
-    .hero.wide .nav{height:calc(var(--u) * 72)}
-    .hero.short .nav,
-    .hero.tall .nav{height:56px}
-
-    .menu{
-      position:absolute;
-      display:grid;
-      place-items:center;
-      border-radius:50%;
-      background:#fff;
-      color:#1d222b;
-      pointer-events:auto;
-    }
-    .menu svg{
-      fill:none;
-      stroke:currentColor;
-      stroke-width:1.5;
-    }
-    .hero.wide .menu{
-      left:calc(var(--u) * 31.5);
-      top:calc(var(--u) * 15.5);
-      width:max(30px,calc(var(--u) * 40));
-      height:max(30px,calc(var(--u) * 40));
-    }
-    .hero.wide .menu svg{
-      width:max(10px,calc(var(--u) * 12));
-      height:max(8px,calc(var(--u) * 10));
-    }
-    .hero.short .menu{
-      left:14px;
-      top:9px;
-      width:32px;
-      height:32px;
-    }
-    .hero.short .menu svg{width:12px;height:10px}
-    .hero.tall .menu{
-      left:16px;
-      top:13px;
-      width:34px;
-      height:34px;
-    }
-    .hero.tall .menu svg{width:12px;height:10px}
-    .hero.tall.narrow .menu{left:10px}
-    .hero.tall.tablet .menu{
-      left:24px;
-      top:20px;
-      width:46px;
-      height:46px;
-    }
-    .hero.tall.tablet .menu svg{width:15px;height:12px}
-
-    .logo{
-      position:absolute;
-      left:50%;
-      transform:translate(-50%,-50%);
-      margin-left:calc(var(--u) * -1.5);
-      color:#fff;
-      font-weight:400;
-      line-height:1;
-      letter-spacing:.032em;
-      white-space:nowrap;
-      user-select:none;
-      -webkit-user-select:none;
-    }
-    .logo sup{
-      font-size:.72em;
-      line-height:0;
-      vertical-align:.38em;
-      letter-spacing:0;
-    }
-    .hero.wide .logo{
-      top:calc(var(--u) * 35.8);
-      font-size:max(15px,calc(var(--u) * 22.2));
-    }
-    .hero.short .logo{top:25px;font-size:16px}
-    .hero.tall .logo{top:30px;font-size:17px}
-    .hero.tall.narrow .logo{font-size:14px;letter-spacing:.01em}
-    .hero.tall.tablet .logo{top:43px;font-size:25px}
-
-    .contact{
-      position:absolute;
-      display:grid;
-      place-items:center;
-      border-radius:99px;
-      background:#fff;
-      font-weight:540;
-      letter-spacing:.024em;
-      white-space:nowrap;
-      pointer-events:auto;
-    }
-    .hero.wide .contact{
-      right:calc(var(--u) * 40);
-      top:calc(var(--u) * 17);
-      width:max(92px,calc(var(--u) * 127));
-      height:max(28px,calc(var(--u) * 39));
-      font-size:max(11px,calc(var(--u) * 12.6));
-    }
-    .hero.short .contact{
-      right:14px;
-      top:10px;
-      width:98px;
-      height:30px;
-      font-size:11.5px;
-    }
-    .hero.tall .contact{
-      right:16px;
-      top:14px;
-      width:98px;
-      height:32px;
-      font-size:11.5px;
-    }
-    .hero.tall.narrow .contact{right:10px;width:86px;height:32px;font-size:11px}
-    .hero.tall.tablet .contact{
-      right:24px;
-      top:21px;
-      width:134px;
-      height:44px;
-      font-size:14.5px;
-    }
-
-    /* Search box */
-    .searchBox{
-      position:absolute;
-      z-index:6;
-      left:50%;
-      transform:translateX(-50%);
-      top:calc(var(--u) * 78);
-      width:min(220px,60vw);
-    }
-    .hero.short .searchBox{top:50px}
-    .hero.tall .searchBox{top:62px}
-    .hero.tall.tablet .searchBox{top:92px}
-    .searchBox input{
-      width:100%;
-      height:32px;
-      padding:0 14px;
-      border:0;
-      border-radius:99px;
-      background:rgba(255,255,255,.95);
-      color:#1d222b;
-      font:inherit;
-      font-size:13px;
-      text-align:center;
-      outline:none;
-      box-shadow:0 2px 10px rgba(0,0,0,.12);
-    }
-    .searchBox input::placeholder{color:#7a7f88}
-    .searchBox input.nomatch{animation:shake .3s}
-    @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-
-    .arrow{
-      position:absolute;
-      z-index:5;
-      display:grid;
-      place-items:center;
-      border-radius:50%;
-      background:#ffe100;
-      color:#16140a;
-      transform:translate(-50%,-50%);
-      pointer-events:auto;
-    }
-    .arrow::before{
-      content:"";
-      position:absolute;
-      inset:-6px;
-      border-radius:50%;
-    }
-    .arrow svg{
-      width:40%;
-      height:40%;
-      fill:none;
-      stroke:currentColor;
-      stroke-width:1.7;
-      stroke-linecap:round;
-      stroke-linejoin:round;
-    }
-
-    .specPanel{
-      position:absolute;
-      z-index:4;
-      left:50%;
-      transform:translateX(-50%);
-      background:rgba(246,246,246,.94);
-    }
-    .panelHead{
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-    }
-    .panelTitle{
-      line-height:1;
-      font-weight:435;
-      letter-spacing:-.013em;
-    }
-    .specsButton{
-      display:grid;
-      place-items:center;
-      border-radius:99px;
-      background:#fff;
-      box-shadow:0 2px 8px rgba(20,20,30,.07);
-      font-weight:530;
-      letter-spacing:.006em;
-      white-space:nowrap;
-    }
-    .specList{
-      list-style:none;
-      display:grid;
-    }
-    .specItem{
-      display:grid;
-      grid-template-columns:auto max-content;
-      align-items:center;
-      position:relative;
-      min-width:0;
-    }
-    .specItem + .specItem::before{
-      content:"";
-      position:absolute;
-      left:0;
-      top:0;
-      bottom:0;
-      width:1px;
-      background:rgba(29,34,43,.11);
-      pointer-events:none;
-    }
-    .specItem:nth-child(1)::before{display:none}
-    .specIcon{
-      fill:none;
-      stroke:currentColor;
-      stroke-width:1.55;
-      stroke-linecap:round;
-      stroke-linejoin:round;
-      display:block;
-      height:auto;
-    }
-    .specText dl{line-height:1.2}
-    .specLabel{
-      color:#4b4f57;
-      font-weight:400;
-      white-space:nowrap;
-    }
-    .specValue{
-      font-weight:560;
-      letter-spacing:.008em;
-      white-space:nowrap;
-    }
-
-    /* Wide panel */
-    .hero.wide .specPanel{
-      bottom:calc(var(--u) * 29);
-      width:min(calc(100% - 48px),max(calc(var(--u) * 1313),880px));
-      padding:calc(var(--u) * 16) calc(var(--u) * 29) calc(var(--u) * 13.5) calc(var(--u) * 32);
-      border-radius:max(12px,calc(var(--u) * 17));
-    }
-    .hero.wide .panelHead{height:max(24px,calc(var(--u) * 30))}
-    .hero.wide .panelTitle{font-size:max(13px,calc(var(--u) * 18))}
-    .hero.wide .specsButton{
-      width:max(100px,calc(var(--u) * 135));
-      height:max(24px,calc(var(--u) * 30));
-      font-size:max(11px,calc(var(--u) * 12.5));
-    }
-    .hero.wide .specList{
-      margin-top:calc(var(--u) * 20);
-      grid-template-columns:
-        minmax(max-content,186fr)
-        minmax(max-content,223fr)
-        minmax(max-content,223fr)
-        minmax(max-content,212fr)
-        minmax(max-content,229fr)
-        minmax(max-content,176fr);
-    }
-    .hero.wide .specItem{
-      padding:calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 2) calc(var(--u) * 47);
-      column-gap:calc(var(--u) * 15);
-    }
-    .hero.wide .specItem:nth-child(1){padding-left:calc(var(--u) * 50)}
-    .hero.wide .specIcon{width:max(15px,calc(var(--u) * 18))}
-    .hero.wide .specLabel{font-size:max(11px,calc(var(--u) * 12.9));letter-spacing:-.02em}
-    .hero.wide .specValue{font-size:max(11.5px,calc(var(--u) * 14.5));margin-top:calc(var(--u) * 7.5)}
-
-    /* Short panel */
-    .hero.short .specPanel{
-      bottom:8px;
-      width:min(calc(100% - 20px),960px);
-      padding:6px 10px 7px;
-      border-radius:12px;
-    }
-    .hero.short .panelHead{height:26px}
-    .hero.short .panelTitle{font-size:13px}
-    .hero.short .specsButton{width:100px;height:24px;font-size:11px}
-    .hero.short .specList{
-      margin-top:4px;
-      grid-template-columns:repeat(6,minmax(max-content,1fr));
-    }
-    .hero.short .specItem{
-      padding:1px 4px 1px 9px;
-      column-gap:6px;
-    }
-    .hero.short .specItem:nth-child(1){padding-left:11px}
-    .hero.short .specIcon{width:15px}
-    .hero.short .specLabel{font-size:11px;letter-spacing:-.02em}
-    .hero.short .specValue{font-size:11.5px;margin-top:1px}
-    .hero.short.cols-3 .specList{
-      grid-template-columns:repeat(3,minmax(max-content,1fr));
-      row-gap:3px;
-    }
-    .hero.short.cols-3 .specItem:nth-child(4)::before{display:none}
-    .hero.short.cols-3 .specItem:nth-child(4){padding-left:11px}
-
-    /* Tall panel */
-    .hero.tall .specPanel{
-      bottom:max(10px,env(safe-area-inset-bottom,0px));
-      width:calc(100% - 20px);
-      max-width:780px;
-      padding:10px 12px 11px;
-      border-radius:14px;
-    }
-    .hero.tall .panelHead{height:30px}
-    .hero.tall .panelTitle{font-size:15px}
-    .hero.tall .specsButton{width:108px;height:28px;font-size:11.5px}
-    .hero.tall .specList{
-      margin-top:7px;
-      grid-template-columns:repeat(2,minmax(0,1fr));
-      row-gap:7px;
-    }
-    .hero.tall .specItem{
-      padding:1px 2px 1px 12px;
-      column-gap:8px;
-    }
-    .hero.tall .specItem:nth-child(odd)::before{display:none}
-    .hero.tall .specItem:nth-child(odd){padding-left:14px}
-    .hero.tall .specIcon{width:16px}
-    .hero.tall .specLabel{font-size:11.5px}
-    .hero.tall .specValue{font-size:13px;margin-top:2px}
-
-    .hero.tall.narrow .specItem{
-      padding-left:8px;
-      column-gap:6px;
-    }
-    .hero.tall.narrow .specItem:nth-child(odd){padding-left:10px}
-    .hero.tall.narrow .specLabel{font-size:11px;letter-spacing:0}
-    .hero.tall.narrow .specValue{font-size:13px}
-
-    .hero.tall.roomy .specPanel{
-      padding:16px 15px 18px;
-      border-radius:17px;
-    }
-    .hero.tall.roomy .panelTitle{font-size:17px}
-    .hero.tall.roomy .specsButton{width:116px;height:32px;font-size:12px}
-    .hero.tall.roomy .specList{margin-top:14px;row-gap:16px}
-    .hero.tall.roomy .specLabel{font-size:12.5px}
-    .hero.tall.roomy .specValue{font-size:14.5px;margin-top:3px}
-    .hero.tall.roomy.narrow .specLabel{font-size:11px}
-
-    .hero.tall.cols-3 .specList{
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      row-gap:12px;
-    }
-    .hero.tall.cols-3 .specItem:nth-child(odd)::before{display:block}
-    .hero.tall.cols-3 .specItem:nth-child(3n+1)::before{display:none}
-    .hero.tall.cols-3 .specItem:nth-child(3n+1){padding-left:14px}
-
-    .hero.tall.tablet .specPanel{
-      bottom:24px;
-      width:calc(100% - 40px);
-      max-width:960px;
-      padding:24px 26px 28px;
-      border-radius:22px;
-    }
-    .hero.tall.tablet .panelHead{height:42px}
-    .hero.tall.tablet .panelTitle{font-size:23px}
-    .hero.tall.tablet .specsButton{width:146px;height:42px;font-size:14.5px}
-    .hero.tall.tablet .specList{
-      margin-top:24px;
-      grid-template-columns:repeat(3,minmax(0,1fr));
-      row-gap:28px;
-    }
-    .hero.tall.tablet .specItem{
-      padding-left:20px;
-      column-gap:12px;
-    }
-    .hero.tall.tablet .specItem:nth-child(3n+1){padding-left:22px}
-    .hero.tall.tablet .specIcon{width:22px}
-    .hero.tall.tablet .specLabel{font-size:15px}
-    .hero.tall.tablet .specValue{font-size:18px;margin-top:5px}
-  </style>
-</head>
-<body>
-  <main class="hero pending" id="hero" aria-roledescription="carousel" aria-label="HalvenMotos paint colours">
-    <div class="dots" id="dots" aria-hidden="true"></div>
-
-    <h1 class="word" id="word">
-      <span class="sr-only">Ride out</span>
-      <svg id="wordSvg" viewBox="0 0 1357 198.5" preserveAspectRatio="none" overflow="visible" aria-hidden="true"></svg>
-    </h1>
-
-    <canvas class="bikeCanvas" id="bikeCanvas" aria-hidden="true"></canvas>
-    <div class="dragSurface" id="dragSurface" aria-hidden="true"></div>
-
-    <header class="nav">
-      <button class="menu" id="menuBtn" type="button" aria-label="Open menu">
-        <svg viewBox="0 0 12 10" aria-hidden="true"><path d="M0 1.2h12M0 5h12M0 8.8h12"/></svg>
-      </button>
-      <p class="logo">BrozSquad<sup>®</sup></p>
-      <button class="contact" id="contactBtn" type="button">Contact Now</button>
-    </header>
-
-    <div class="searchBox">
-      <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
-    </div>
-
-    <button class="arrow prev" id="prevBtn" type="button" aria-label="Previous colour">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8H1.6M7 2.4 1.4 8 7 13.6"/></svg>
-    </button>
-    <button class="arrow next" id="nextBtn" type="button" aria-label="Next colour">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13.4M9 2.4 14.6 8 9 13.6"/></svg>
-    </button>
-
-    <section class="specPanel" id="specPanel" aria-labelledby="specTitle">
-      <div class="panelHead">
-        <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
-        <button class="specsButton" id="specsBtn" type="button">View Full Specs</button>
-      </div>
-      <ul class="specList">
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M10 20.5S2 13.4 2 8.6a8 8 0 0 1 16 0c0 4.8-8 11.9-8 11.9z"/>
-            <path d="M10 13.6s-4.2-2.2-4.2-5.2a4.2 4.2 0 0 1 8.4 0c0 3-4.2 5.2-4.2 5.2z"/>
-            <circle cx="10" cy="8.5" r=".9"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Range (per tank)</dt><dd class="specValue">310 km</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M10 11.5V2.8a8.7 8.7 0 1 1-6.6 3z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Top Speed</dt><dd class="specValue">299 km/h</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M7.2 2h7.3l-2.4 6.6h5.2L6.8 20.4l2.1-7.8H3.3z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Acceleration</dt><dd class="specValue">2.9 seconds</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <circle cx="10" cy="11" r="2"/>
-            <path d="M10 9C6 7 6.2 2.6 9.4 2.4c3.4-.2 3.5 4 .6 6.6zM12 11c2-4 6.4-3.8 6.6-.6.2 3.4-4 3.5-6.6.6zM10 13c4 2 3.8 6.4.6 6.6-3.4.2-3.5-4-.6-6.6zM8 11c-2 4-6.4 3.8-6.6.6C1.2 8.2 5.4 8.1 8 11z"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Cooling</dt><dd class="specValue">Liquid</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 22 22" aria-hidden="true">
-            <path d="m8.6 14.4-6-7.3 4.6-3.8 3.8 4.6 3.8-4.6 4.6 3.8-6 7.3M4.5 9.4l4.6-3.8M17.5 9.4l-4.6-3.8"/>
-            <circle cx="11" cy="15.8" r="3.6"/>
-            <circle cx="11" cy="15.8" r=".9"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Engine Layout</dt><dd class="specValue">1200 cc V4</dd></dl></div>
-        </li>
-        <li class="specItem">
-          <svg class="specIcon" viewBox="0 0 20 22" aria-hidden="true">
-            <path d="M5.4 12.2V5.6A3.6 3.6 0 0 1 9 2h2a3.6 3.6 0 0 1 3.6 3.6v6.6"/>
-            <path d="M5.4 12.2h9.2l2 3.2a1.5 1.5 0 0 1-1.3 2.3H4.7a1.5 1.5 0 0 1-1.3-2.3zM7.4 17.7v2.6M12.6 17.7v2.6"/>
-          </svg>
-          <div class="specText"><dl><dt class="specLabel">Seat Capacity</dt><dd class="specValue">2 seats</dd></dl></div>
-        </li>
-      </ul>
-    </section>
-
-    <p class="sr-only" id="live" aria-live="polite"></p>
-  </main>
-
-  <script>
-  (() => {
-    'use strict';
-
-    const WEBP_URL = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png&w=3840&q=85';
-    const PNG_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png';
-
-    // কাস্টম ছবি সমূহ
-    const CUSTOM_BIKE_URL = 'tas.png';   // Index 1 (Blue bike) এর জন্য
+    const CUSTOM_OMOR_URL = 'omor.png'; // Index 5 (Omor bike)
     const CUSTOM_JIHAD_URL = 'jihad.png'; // Index 4 (Jihad bike)
-    const COUNT = 5; // মোট স্লাইড সংখ্যা
+    const COUNT = 6; // মোট স্লাইড সংখ্যা
     const CUSTOM_HIMAL_URL = 'himal.png'; // Index 3 (Himal bike)
     const CUSTOM_MEAD_URL = 'mead.png';  // Index 2 (Brown bike) এর জন্য
 
@@ -2038,7 +628,8 @@
       { name: 'Deep sapphire', color: '#033878', bounds: [1972, 121, 3636, 996], marks: [{ x0: 2921, y0: 266, x1: 3002, y1: 294.5, half: 7.5 }, { x0: 2940, y0: 257.5, x1: 2984, y1: 275, half: 3.6 }] },
       { name: 'Cocoa copper', color: '#593429', bounds: [91, 1113, 1748, 1992], marks: [{ x0: 1035, y0: 1258.5, x1: 1118, y1: 1288.5, half: 7.5 }, { x0: 1058, y0: 1249.5, x1: 1114, y1: 1271.5, half: 3.6 }] },
       { name: 'Violet pearl', color: '#5b44a7', bounds: [1970, 1111, 3636, 1991], marks: [{ x0: 2921, y0: 1260.5, x1: 3002, y1: 1289, half: 7.5 }, { x0: 2939, y0: 1252, x1: 2995, y1: 1272.5, half: 3.6 }] },
-      { name: 'Jihad', color: '#3b4a5a', bounds: [0, 0, 1, 1], marks: [] }
+      { name: 'Jihad', color: '#3b4a5a', bounds: [0, 0, 1, 1], marks: [] },
+      { name: 'Omor', color: '#1f4d5c', bounds: [0, 0, 1, 1], marks: [] }
     ];
 
     const WORD_LETTERS = [
@@ -2057,7 +648,8 @@
       ['taswaf', 'sapphire', 'deep', 'blue'],   // 1
       ['mead', 'cocoa', 'copper', 'brown'],     // 2
       ['himal', 'violet', 'pearl', 'purple'],            // 3
-      ['jihad', 'silver', 'grey', 'gray']               // 4
+      ['jihad', 'silver', 'grey', 'gray'],              // 4
+      ['omor', 'black', 'teal', 'navy']                 // 5
     ];
 
     const hero = document.getElementById('hero');
@@ -2107,6 +699,7 @@
     let meadHtml = '';
     let himalHtml = '';
     let jihadHtml = '';
+    let omorHtml = '';
 
     function setWordFallback() {
       rideOutHtml = '<g id="wordRideOut"><text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text></g>';
@@ -2114,7 +707,8 @@
       meadHtml = '<g id="wordMead" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text></g>';
       himalHtml = '<g id="wordHimal" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text></g>';
       jihadHtml = '<g id="wordJihad" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Jihad</text></g>';
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml;
+      omorHtml = '<g id="wordOmor" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Omor</text></g>';
+      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
     }
 
     function fitWord() {
@@ -2171,7 +765,11 @@
         '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Jihad</text>' +
         '</g>';
 
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml;
+      omorHtml = '<g id="wordOmor" style="opacity:0;">' +
+        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Omor</text>' +
+        '</g>';
+
+      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
     }
 
     function loadFont() {
@@ -2353,7 +951,7 @@
       if (dragState.active) return;
       queuedDir = 0;
       const base = move ? move.to : Math.round(pos);
-      const delta = mod(target - base + 2, COUNT) - 2; // shortest path
+      const delta = mod(target - base + Math.floor(COUNT / 2), COUNT) - Math.floor(COUNT / 2); // shortest path
       if (delta === 0) return;
       startMove(base + delta, { manual: true });
     }
@@ -2400,8 +998,9 @@
       const elMead = document.getElementById('wordMead');
       const elHimal = document.getElementById('wordHimal');
       const elJihad = document.getElementById('wordJihad');
+      const elOmor = document.getElementById('wordOmor');
 
-      if (elRideOut && elTaswaf && elMead && elHimal && elJihad) {
+      if (elRideOut && elTaswaf && elMead && elHimal && elJihad && elOmor) {
         const localPos = mod(pos, COUNT);
 
         let diffTaswaf = Math.abs(localPos - 1);
@@ -2420,11 +1019,16 @@
         diffJihad = Math.min(diffJihad, COUNT - diffJihad);
         const jihadOpacity = Math.max(0, 1 - diffJihad);
 
+        let diffOmor = Math.abs(localPos - 5);
+        diffOmor = Math.min(diffOmor, COUNT - diffOmor);
+        const omorOpacity = Math.max(0, 1 - diffOmor);
+
         elTaswaf.style.opacity = taswafOpacity;
         elMead.style.opacity = meadOpacity;
         elHimal.style.opacity = himalOpacity;
         elJihad.style.opacity = jihadOpacity;
-        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity - jihadOpacity);
+        elOmor.style.opacity = omorOpacity;
+        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity - jihadOpacity - omorOpacity);
       }
       // =================================
 
@@ -2578,7 +1182,7 @@
       });
     }
 
-    function processCustomBike(img) {
+    function processCustomBike(img, safe) {
       const temp = document.createElement('canvas');
       temp.width = img.naturalWidth; temp.height = img.naturalHeight;
       const tCtx = temp.getContext('2d'); tCtx.drawImage(img, 0, 0);
@@ -2587,9 +1191,32 @@
       const data = imgData.data;
       let hasAlpha = false;
       for (let i = 3; i < data.length; i += 4) { if (data[i] < 250) { hasAlpha = true; break; } }
+      if (!hasAlpha && safe) {
+        // শুধু কিনারা থেকে সংযুক্ত সাদা ব্যাকগ্রাউন্ড মোছা (বাইকের ভেতরের সাদা অংশ থাকবে)
+        const w = temp.width, h = temp.height;
+        const seen = new Uint8Array(w * h);
+        const stack = [];
+        const isBg = p => data[p*4] >= 232 && data[p*4+1] >= 232 && data[p*4+2] >= 232;
+        for (let x = 0; x < w; x++) { stack.push(x); stack.push((h - 1) * w + x); }
+        for (let y = 0; y < h; y++) { stack.push(y * w); stack.push(y * w + w - 1); }
+        while (stack.length) {
+          const p = stack.pop();
+          if (seen[p] || !isBg(p)) continue;
+          seen[p] = 1; data[p*4+3] = 0;
+          const x = p % w, y = (p - x) / w;
+          if (x > 0) stack.push(p - 1);
+          if (x < w - 1) stack.push(p + 1);
+          if (y > 0) stack.push(p - w);
+          if (y < h - 1) stack.push(p + w);
+        }
+        // একদম খাঁটি সাদা (স্পোকের ফাঁক) মোছা
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] >= 251 && data[i+1] >= 251 && data[i+2] >= 251) data[i+3] = 0;
+        }
+      }
       // সাদা ব্যাকগ্রাউন্ড রিমুভ
       for (let i = 0; i < data.length; i += 4) {
-        if (!hasAlpha && data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
+        if (!hasAlpha && !safe && data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
       }
       tCtx.putImageData(imgData, 0, 0);
 
@@ -2745,7 +1372,7 @@
     function loadImage(url) {
       return new Promise((resolve, reject) => {
         const img = new Image(); img.crossOrigin = 'anonymous';
-        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL || url === CUSTOM_JIHAD_URL);
+        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL || url === CUSTOM_JIHAD_URL || url === CUSTOM_OMOR_URL);
         img.onload = () => resolve(img);
         img.onerror = () => {
           if (!isCustom && !triedPng) { triedPng = true; img.src = PNG_URL; }
@@ -2815,15 +1442,17 @@
         loadImage(CUSTOM_BIKE_URL).catch(() => null),
         loadImage(CUSTOM_MEAD_URL).catch(() => null),
         loadImage(CUSTOM_HIMAL_URL).catch(() => null),
-        loadImage(CUSTOM_JIHAD_URL).catch(() => null)
+        loadImage(CUSTOM_JIHAD_URL).catch(() => null),
+        loadImage(CUSTOM_OMOR_URL).catch(() => null)
       ])
-      .then(([sheet, customImg, meadImg, himalImg, jihadImg]) => {
+      .then(([sheet, customImg, meadImg, himalImg, jihadImg, omorImg]) => {
         try {
           textures = buildTextures(sheet);
           if (customImg) textures[1] = processCustomBike(customImg);
           if (meadImg) textures[2] = processCustomBike(meadImg);
           if (himalImg) textures[3] = processCustomBike(himalImg);
-          textures[4] = jihadImg ? processCustomBike(jihadImg) : textures[0];
+          textures[4] = jihadImg ? processCustomBike(jihadImg, true) : textures[0];
+          textures[5] = omorImg ? processCustomBike(omorImg, true) : textures[0];
           renderer = createRenderer(textures);
         } catch (err) { console.error("Texture processing failed", err); renderer = null; }
         imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
