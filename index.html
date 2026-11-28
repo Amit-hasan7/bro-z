@@ -619,7 +619,10 @@
     const CUSTOM_BIKE_URL = 'tas.png';   // Index 1 (Blue bike) এর জন্য
     const CUSTOM_OMOR_URL = 'omor.png'; // Index 5 (Omor bike)
     const CUSTOM_JIHAD_URL = 'jihad.png'; // Index 4 (Jihad bike)
-    const COUNT = 6; // মোট স্লাইড সংখ্যা
+    const COUNT = 6;
+    // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় হবে (index অনুযায়ী) — বাড়ালে আরও বড় হবে
+    const TEX_SCALE = [1, 1.5, 1.5, 1.5, 1.5, 1.5];
+    const TALL_BIKE_SCALE = 1.5; // মোবাইলে বাইকের জন্য বরাদ্দ উচ্চতা // মোট স্লাইড সংখ্যা
     const CUSTOM_HIMAL_URL = 'himal.png'; // Index 3 (Himal bike)
     const CUSTOM_MEAD_URL = 'mead.png';  // Index 2 (Brown bike) এর জন্য
 
@@ -832,15 +835,15 @@
       } else {
         const tablet = hero.classList.contains('tablet');
         const navBottom = tablet ? 84 : 58; const band = panelTop - navBottom;
-        const wordK = (W - 14) / 1357; const bikeW = 0.92 * W; const overlap = 0.34 * 198.5 * wordK; const bikeH = 0.527 * bikeW;
-        const d = tablet ? 54 : (H >= 720 ? 44 : 38); const gap = 12 + d;
+        const wordK = (W - 14) / 1357; const bikeW = 0.92 * W; const overlap = 0.34 * 198.5 * wordK; const bikeH = 0.527 * bikeW * TALL_BIKE_SCALE;
+        const d = tablet ? 54 : (H >= 720 ? 44 : 38); const gap = 24 + d;
         const k = Math.min(1, Math.max(0.001, (band - 16 - gap) / (overlap + bikeH)));
         const top = navBottom + (band - (overlap + bikeH) * k - gap) / 2;
 
         wordWidth = 1357 * wordK * k; wordCap = 198.5 * wordK * k; wordLeft = W / 2 - wordWidth / 2; wordTop = top;
-        bikeWidth = bikeW * k; bikeCenterX = W / 2; bikeCenterY = top + overlap * k + bikeH * k / 2; ground = top + (overlap + bikeH) * k;
+        bikeWidth = bikeW * k; bikeCenterX = W / 2; bikeCenterY = top + (overlap + bikeH) * k - 0.2638 * bikeW * k; ground = top + (overlap + bikeH) * k;
         step = W / 2 - 0.022 * W + (bikeWidth * SIDE_SCALE) / 2;
-        arrowD = d; arrowLeftX = W / 2 - 0.85 * d; arrowRightX = W / 2 + 0.85 * d; arrowY = ground + 12 + d / 2;
+        arrowD = d; arrowLeftX = W / 2 - 0.85 * d; arrowRightX = W / 2 + 0.85 * d; arrowY = ground + 24 + d / 2;
       }
 
       wordEl.style.left = wordLeft + 'px'; wordEl.style.top = wordTop + 'px'; wordEl.style.width = wordWidth + 'px'; wordEl.style.height = wordCap + 'px';
@@ -857,7 +860,7 @@
       dots.style.backgroundSize = tileW + 'px ' + tileH + 'px';
       dots.style.backgroundPosition = mod(W / 2 - tileW / 2, tileW) + 'px ' + (31 * s - tileH / 2) + 'px';
 
-      layoutData = { W, H, wordTop, ground, bikeCenterX, bikeCenterY, bikeWidth, step, arrowD };
+      layoutData = { W, H, wordTop, ground, bikeCenterX, bikeCenterY, bikeWidth, step, arrowD, tall: tier === 'tall' };
       drawBackground();
     }
 
@@ -1262,8 +1265,9 @@
       for (let i = base - reach; i <= base + reach; i++) {
         const o = i - p; const t = Math.min(1, Math.abs(o));
         const s = 1 + (SIDE_SCALE - 1) * t;
-        const cx = bikeCenterX + o * step; const q = bikeWidth * s / 1780;
-        const left = cx - 1024 * q; const top = bikeCenterY - 490.5 * q;
+        const f = layout.tall ? TEX_SCALE[mod(i, COUNT)] : 1;
+        const cx = bikeCenterX + o * step; const q0 = bikeWidth * s / 1780; const q = q0 * f;
+        const left = cx - 1024 * q; const top = (bikeCenterY + 469.5 * q0) - 960 * q;
         const w = 2048 * q; const h = 1024 * q; const sigma = SIDE_BLUR * (bikeWidth / 762) * t;
 
         if (left > W + 20 || left + w < -20 || top > H + 20 || top + h < -20) continue;
