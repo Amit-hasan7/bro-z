@@ -9,7 +9,9 @@
   <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://images.higgs.ai" crossorigin>
   <link rel="preload" href="https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- ফাইলের গঠন: ১) <style> = ডিজাইন (CSS)  ২) <body> = পেজের কাঠামো (HTML)  ৩) <script> = সব কাজকর্ম (JavaScript) -->
   <style>
+    /* ফন্ট: Albert Sans লোড করা */
     @font-face{
       font-family:"Albert Sans";
       src:url("https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2") format("woff2");
@@ -17,8 +19,10 @@
       font-style:normal;
       font-display:swap;
     }
+    /* রিসেট: সব এলিমেন্টের ডিফল্ট মার্জিন/প্যাডিং মুছে ফেলা */
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%}
+    /* পেজের বেস স্টাইল: স্ক্রল বন্ধ, ফন্ট ও রং */
     body{
       overflow:hidden;
       color:#1d222b;
@@ -29,6 +33,7 @@
       text-size-adjust:100%;
       -webkit-text-size-adjust:100%;
     }
+    /* বাটনের ডিফল্ট ব্রাউজার স্টাইল মুছে ফেলা */
     button{
       font:inherit;
       color:inherit;
@@ -37,9 +42,11 @@
       cursor:pointer;
       -webkit-tap-highlight-color:transparent;
     }
+    /* কিবোর্ডে ফোকাস হলে সাদা আউটলাইন দেখানো */
     :focus-visible{outline:2px solid #fff;outline-offset:3px}
     .specPanel :focus-visible{outline-color:#1d222b}
     svg{display:block}
+    /* শুধু স্ক্রিন রিডারের জন্য লুকানো টেক্সট */
     .sr-only{
       position:absolute!important;
       width:1px!important;
@@ -52,6 +59,7 @@
       border:0!important;
     }
 
+    /* মূল সেকশন: পুরো স্ক্রিন। --u হলো বড় স্ক্রিনের স্কেল ইউনিট, ব্যাকগ্রাউন্ড রং JS বদলায় */
     .hero{
       --u:1px;
       position:relative;
@@ -63,15 +71,18 @@
       background:linear-gradient(to bottom,#782956,#782956);
     }
 
+    /* লোড শেষ না হওয়া পর্যন্ত এই এলিমেন্টগুলো লুকানো থাকে (পরে fade-in হয়) */
     .js .hero.pending .word,
     .js .hero.pending .bikeCanvas,
     .js .hero.pending .nav,
     .js .hero.pending .arrow,
     .js .hero.pending .searchBox,
+    .js .hero.pending .storyBtn,
     .js .hero.pending .specPanel{
       opacity:0;
     }
 
+    /* ডট প্যাটার্নের স্টাইল (উপর থেকে নিচে ফিকে হয়ে যায়) */
     .dots{
       position:absolute;
       z-index:0;
@@ -85,6 +96,7 @@
       -webkit-mask-image:linear-gradient(to bottom,#000 25%,transparent 100%);
     }
 
+    /* বড় লেখার বক্স (ভেতরে SVG টেক্সট থাকে) */
     .word{
       position:absolute;
       z-index:1;
@@ -106,6 +118,7 @@
       font-weight:450;
     }
 
+    /* বাইক আঁকার ক্যানভাস: লেখার উপরে, বাটনের নিচে */
     .bikeCanvas{
       position:absolute;
       z-index:2;
@@ -115,6 +128,7 @@
       pointer-events:none;
     }
 
+    /* সোয়াইপ ধরার অদৃশ্য লেয়ার; উপর-নিচ স্ক্রল ব্রাউজারকে করতে দেয় */
     .dragSurface{
       position:absolute;
       z-index:3;
@@ -127,6 +141,7 @@
     }
     .dragSurface.dragging{cursor:grabbing}
 
+    /* উপরের বার (শুধু লোগোর জায়গা) */
     .nav{
       position:absolute;
       z-index:4;
@@ -139,58 +154,11 @@
     .hero.short .nav,
     .hero.tall .nav{height:56px}
 
-    .menu{
-      position:absolute;
-      display:grid;
-      place-items:center;
-      border-radius:50%;
-      background:#fff;
-      color:#1d222b;
-      pointer-events:auto;
-    }
-    .menu svg{
-      fill:none;
-      stroke:currentColor;
-      stroke-width:1.5;
-    }
-    .hero.wide .menu{
-      left:calc(var(--u) * 31.5);
-      top:calc(var(--u) * 15.5);
-      width:max(30px,calc(var(--u) * 40));
-      height:max(30px,calc(var(--u) * 40));
-    }
-    .hero.wide .menu svg{
-      width:max(10px,calc(var(--u) * 12));
-      height:max(8px,calc(var(--u) * 10));
-    }
-    .hero.short .menu{
-      left:14px;
-      top:9px;
-      width:32px;
-      height:32px;
-    }
-    .hero.short .menu svg{width:12px;height:10px}
-    .hero.tall .menu{
-      left:16px;
-      top:13px;
-      width:34px;
-      height:34px;
-    }
-    .hero.tall .menu svg{width:12px;height:10px}
-    .hero.tall.narrow .menu{left:10px}
-    .hero.tall.tablet .menu{
-      left:24px;
-      top:20px;
-      width:46px;
-      height:46px;
-    }
-    .hero.tall.tablet .menu svg{width:15px;height:12px}
-
+    /* HalvenMotos লোগো লেখা, উপরে বাঁ দিকে। নিচের লাইনগুলো ডেস্কটপ/মোবাইল/ট্যাবলেট অনুযায়ী সাইজ ঠিক করে */
     .logo{
       position:absolute;
-      left:50%;
-      transform:translate(-50%,-50%);
-      margin-left:calc(var(--u) * -1.5);
+      left:16px;
+      transform:translateY(-50%);
       color:#fff;
       font-weight:400;
       line-height:1;
@@ -206,67 +174,28 @@
       letter-spacing:0;
     }
     .hero.wide .logo{
+      left:calc(var(--u) * 40);
       top:calc(var(--u) * 35.8);
       font-size:max(15px,calc(var(--u) * 22.2));
     }
-    .hero.short .logo{top:25px;font-size:16px}
+    .hero.short .logo{left:14px;top:25px;font-size:16px}
     .hero.tall .logo{top:30px;font-size:17px}
-    .hero.tall.narrow .logo{font-size:14px;letter-spacing:.01em}
-    .hero.tall.tablet .logo{top:43px;font-size:25px}
+    .hero.tall.narrow .logo{left:10px;font-size:14px;letter-spacing:.01em}
+    .hero.tall.tablet .logo{left:24px;top:43px;font-size:25px}
 
-    .contact{
-      position:absolute;
-      display:grid;
-      place-items:center;
-      border-radius:99px;
-      background:#fff;
-      font-weight:540;
-      letter-spacing:.024em;
-      white-space:nowrap;
-      pointer-events:auto;
-    }
-    .hero.wide .contact{
-      right:calc(var(--u) * 40);
-      top:calc(var(--u) * 17);
-      width:max(92px,calc(var(--u) * 127));
-      height:max(28px,calc(var(--u) * 39));
-      font-size:max(11px,calc(var(--u) * 12.6));
-    }
-    .hero.short .contact{
-      right:14px;
-      top:10px;
-      width:98px;
-      height:30px;
-      font-size:11.5px;
-    }
-    .hero.tall .contact{
-      right:16px;
-      top:14px;
-      width:98px;
-      height:32px;
-      font-size:11.5px;
-    }
-    .hero.tall.narrow .contact{right:10px;width:86px;height:32px;font-size:11px}
-    .hero.tall.tablet .contact{
-      right:24px;
-      top:21px;
-      width:134px;
-      height:44px;
-      font-size:14.5px;
-    }
-
-    /* Search box */
+    /* সার্চ বক্সের জায়গা: উপরে ডান দিকে (প্রতিটি স্ক্রিন সাইজের জন্য আলাদা মাপ) */
     .searchBox{
       position:absolute;
       z-index:6;
-      left:50%;
-      transform:translateX(-50%);
-      top:calc(var(--u) * 78);
-      width:min(220px,60vw);
+      right:calc(var(--u) * 40);
+      top:calc(var(--u) * 16);
+      width:min(240px,calc(100% - 190px));
     }
-    .hero.short .searchBox{top:50px}
-    .hero.tall .searchBox{top:62px}
-    .hero.tall.tablet .searchBox{top:92px}
+    .hero.short .searchBox{right:14px;top:9px}
+    .hero.tall .searchBox{right:16px;top:12px;width:min(240px,calc(100% - 175px))}
+    .hero.tall.narrow .searchBox{right:10px;width:calc(100% - 140px)}
+    .hero.tall.tablet .searchBox{right:24px;top:19px;width:min(280px,calc(100% - 260px))}
+    /* সার্চ ইনপুটের চেহারা; নাম না মিললে .nomatch দিয়ে কাঁপে */
     .searchBox input{
       width:100%;
       height:32px;
@@ -285,6 +214,100 @@
     .searchBox input.nomatch{animation:shake .3s}
     @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 
+    /* "Add Story" বাটন: Instagram-স্টাইল গ্র্যাডিয়েন্ট। জায়গা ও মাপ JS (layout) ঠিক করে */
+    .storyBtn{
+      position:absolute;
+      z-index:5;
+      transform:translate(-50%,-50%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:7px;
+      border-radius:99px;
+      color:#fff;
+      font-weight:560;
+      letter-spacing:.01em;
+      white-space:nowrap;
+      background:linear-gradient(135deg,#f9a825,#ee2a7b 55%,#6228d7);
+      box-shadow:0 4px 14px rgba(0,0,0,.22);
+    }
+    .storyBtn svg{
+      width:1.25em;
+      height:1.25em;
+      fill:none;
+      stroke:currentColor;
+      stroke-width:1.9;
+      stroke-linecap:round;
+      stroke-linejoin:round;
+    }
+    /* স্টোরি শেয়ারের পপআপ: ঝাপসা কালো ব্যাকগ্রাউন্ড + সাদা কার্ড (প্রিভিউ, হিন্ট, বাটন) */
+    .storyModal{
+      position:fixed;
+      inset:0;
+      z-index:50;
+      display:grid;
+      place-items:center;
+      padding:16px;
+      background:rgba(10,8,14,.72);
+      backdrop-filter:blur(6px);
+      -webkit-backdrop-filter:blur(6px);
+    }
+    .storyModal[hidden]{display:none}
+    .storyCard{
+      position:relative;
+      width:min(100%,360px);
+      max-height:100%;
+      overflow:auto;
+      padding:14px;
+      border-radius:22px;
+      background:#f6f6f6;
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+    }
+    .storyPreview{
+      align-self:center;
+      max-width:100%;
+      max-height:min(56svh,520px);
+      border-radius:14px;
+      box-shadow:0 8px 24px rgba(20,20,30,.25);
+      background:#e6e6e6;
+      min-height:120px;
+      min-width:120px;
+    }
+    .storyHint{
+      font-size:12.5px;
+      line-height:1.4;
+      color:#4b4f57;
+      text-align:center;
+    }
+    .storyActions{display:grid;gap:8px}
+    .storyActions button{
+      height:42px;
+      border-radius:99px;
+      background:#fff;
+      font-weight:540;
+      font-size:14px;
+      box-shadow:0 1px 6px rgba(20,20,30,.12);
+    }
+    .storyActions .primary{
+      color:#fff;
+      background:linear-gradient(135deg,#f9a825,#ee2a7b 55%,#6228d7);
+    }
+    .storyClose{
+      position:absolute;
+      top:8px;
+      right:8px;
+      z-index:1;
+      width:30px;
+      height:30px;
+      border-radius:50%;
+      background:rgba(255,255,255,.92);
+      font-size:20px;
+      line-height:1;
+      box-shadow:0 1px 6px rgba(20,20,30,.2);
+    }
+    /* দুই পাশের হলুদ তীর বাটন (আগের/পরের স্লাইড) */
     .arrow{
       position:absolute;
       z-index:5;
@@ -312,6 +335,7 @@
       stroke-linejoin:round;
     }
 
+    /* নিচের স্পেক প্যানেলের বেস স্টাইল */
     .specPanel{
       position:absolute;
       z-index:4;
@@ -319,6 +343,7 @@
       transform:translateX(-50%);
       background:rgba(246,246,246,.94);
     }
+    /* প্যানেলের উপরের লাইন: "Bike Spec Details" + View Full Specs বাটন */
     .panelHead{
       display:flex;
       justify-content:space-between;
@@ -340,10 +365,12 @@
       letter-spacing:.006em;
       white-space:nowrap;
     }
+    /* ৬টি স্পেক আইটেমের গ্রিড */
     .specList{
       list-style:none;
       display:grid;
     }
+    /* প্রতিটি স্পেক আইটেম (আইকন + লেবেল + মান) ও মাঝের আলাদা করা দাগ */
     .specItem{
       display:grid;
       grid-template-columns:auto max-content;
@@ -383,7 +410,7 @@
       white-space:nowrap;
     }
 
-    /* Wide panel */
+    /* ডেস্কটপ (চওড়া স্ক্রিন): প্যানেলে ৬টি স্পেক এক লাইনে */
     .hero.wide .specPanel{
       bottom:calc(var(--u) * 29);
       width:min(calc(100% - 48px),max(calc(var(--u) * 1313),880px));
@@ -416,7 +443,7 @@
     .hero.wide .specLabel{font-size:max(11px,calc(var(--u) * 12.9));letter-spacing:-.02em}
     .hero.wide .specValue{font-size:max(11.5px,calc(var(--u) * 14.5));margin-top:calc(var(--u) * 7.5)}
 
-    /* Short panel */
+    /* কম উচ্চতার স্ক্রিন (যেমন আড়াআড়ি ফোন): ছোট প্যানেল */
     .hero.short .specPanel{
       bottom:8px;
       width:min(calc(100% - 20px),960px);
@@ -445,7 +472,7 @@
     .hero.short.cols-3 .specItem:nth-child(4)::before{display:none}
     .hero.short.cols-3 .specItem:nth-child(4){padding-left:11px}
 
-    /* Tall panel */
+    /* মোবাইল (লম্বা স্ক্রিন): প্যানেলে ২ কলাম */
     .hero.tall .specPanel{
       bottom:max(10px,env(safe-area-inset-bottom,0px));
       width:calc(100% - 20px);
@@ -498,6 +525,7 @@
     .hero.tall.cols-3 .specItem:nth-child(3n+1)::before{display:none}
     .hero.tall.cols-3 .specItem:nth-child(3n+1){padding-left:14px}
 
+    /* ট্যাবলেট (লম্বা ও বড় স্ক্রিন): বড় প্যানেল, ৩ কলাম */
     .hero.tall.tablet .specPanel{
       bottom:24px;
       width:calc(100% - 40px);
@@ -524,36 +552,48 @@
   </style>
 </head>
 <body>
+  <!-- মূল পেজ: পুরো স্ক্রিন জুড়ে বাইক ক্যারোসেল। "pending" ক্লাস লোড শেষ হলে JS সরিয়ে দেয় -->
   <main class="hero pending" id="hero" aria-roledescription="carousel" aria-label="HalvenMotos paint colours">
+    <!-- উপরের ডট প্যাটার্ন (শুধু সাজসজ্জা) -->
     <div class="dots" id="dots" aria-hidden="true"></div>
 
+    <!-- বড় লেখা: RIDE OUT / Taswaf / Mead / Himal / Jihad / Omor — স্লাইড অনুযায়ী JS বদলায় -->
     <h1 class="word" id="word">
       <span class="sr-only">Ride out</span>
       <svg id="wordSvg" viewBox="0 0 1357 198.5" preserveAspectRatio="none" overflow="visible" aria-hidden="true"></svg>
     </h1>
 
+    <!-- বাইকের ছবি এই ক্যানভাসে আঁকা হয় (WebGL/2D) -->
     <canvas class="bikeCanvas" id="bikeCanvas" aria-hidden="true"></canvas>
+    <!-- অদৃশ্য লেয়ার: আঙুল/মাউস দিয়ে সোয়াইপ করে স্লাইড বদলানোর জন্য -->
     <div class="dragSurface" id="dragSurface" aria-hidden="true"></div>
 
+    <!-- উপরের বার: বাঁ দিকে লোগো (ডান দিকে সার্চ বক্স) -->
     <header class="nav">
-      <button class="menu" id="menuBtn" type="button" aria-label="Open menu">
-        <svg viewBox="0 0 12 10" aria-hidden="true"><path d="M0 1.2h12M0 5h12M0 8.8h12"/></svg>
-      </button>
       <p class="logo">HalvenMotos<sup>®</sup></p>
-      <button class="contact" id="contactBtn" type="button">Contact Now</button>
     </header>
 
+    <!-- সার্চ বক্স: mead, taswaf, himal, jihad, omor লিখলে সেই বাইকে যাবে -->
     <div class="searchBox">
       <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
     </div>
 
+    <!-- আগের স্লাইডে যাওয়ার তীর -->
     <button class="arrow prev" id="prevBtn" type="button" aria-label="Previous colour">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8H1.6M7 2.4 1.4 8 7 13.6"/></svg>
     </button>
+    <!-- পরের স্লাইডে যাওয়ার তীর -->
     <button class="arrow next" id="nextBtn" type="button" aria-label="Next colour">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h13.4M9 2.4 14.6 8 9 13.6"/></svg>
     </button>
 
+    <!-- "Add Story" বাটন: এই মুহূর্তের বাইকের স্লাইড Instagram/Facebook স্টোরির ছবি বানিয়ে শেয়ার করে -->
+    <button class="storyBtn" id="storyBtn" type="button" aria-label="Add this bike to your story">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.6"/><path d="M10 6.4v7.2M6.4 10h7.2"/></svg>
+      <span>Add Story</span>
+    </button>
+
+    <!-- নিচের বাইক স্পেক প্যানেল (রেঞ্জ, টপ স্পিড ইত্যাদি) -->
     <section class="specPanel" id="specPanel" aria-labelledby="specTitle">
       <div class="panelHead">
         <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
@@ -605,27 +645,46 @@
       </ul>
     </section>
 
+    <!-- স্ক্রিন রিডারের জন্য: স্লাইড বদলালে নাম ঘোষণা করে (দেখা যায় না) -->
     <p class="sr-only" id="live" aria-live="polite"></p>
   </main>
 
+  <!-- স্টোরি শেয়ার পপআপ: প্রিভিউ + Share / Save বাটন -->
+  <div class="storyModal" id="storyModal" role="dialog" aria-modal="true" aria-label="Share to story" hidden>
+    <div class="storyCard">
+      <button class="storyClose" id="storyClose" type="button" aria-label="Close">×</button>
+      <img class="storyPreview" id="storyPreview" alt="Story preview">
+      <p class="storyHint" id="storyHint"></p>
+      <div class="storyActions">
+        <button class="primary" id="storyShare" type="button" hidden>Share to Instagram / Facebook Story</button>
+        <button id="storySave" type="button" hidden>Save image</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript শুরু: পুরো ক্যারোসেল, সার্চ, অ্যানিমেশন ও স্টোরি শেয়ারের কোড -->
   <script>
   (() => {
     'use strict';
 
+    // মূল ছবি: একটি বড় ছবিতে ৪টি বাইক (Magenta, Sapphire, Copper, Violet)। WEBP না খুললে PNG ব্যবহার হয়
     const WEBP_URL = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png&w=3840&q=85';
     const PNG_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png';
 
-    // কাস্টম ছবি সমূহ
-    const CUSTOM_BIKE_URL = 'tas.png';   // Index 1 (Blue bike) এর জন্য
-    const CUSTOM_OMOR_URL = 'omor.png'; // Index 5 (Omor bike)
-    const CUSTOM_JIHAD_URL = 'jihad.png'; // Index 4 (Jihad bike)
+    // নিজের বাইকের ছবির ফাইল (index.html এর পাশের ফোল্ডারে রাখতে হবে)। নাম বদলালে এখানে বদলাও
+    const CUSTOM_BIKE_URL = 'tas.png';
+    const CUSTOM_OMOR_URL = 'omor.png';
+    const CUSTOM_JIHAD_URL = 'jihad.png';
+    // মোট স্লাইড সংখ্যা। নতুন বাইক যোগ করলে এটা বাড়াতে হবে
     const COUNT = 6;
-    // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় হবে (index অনুযায়ী) — বাড়ালে আরও বড় হবে
+    // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় দেখাবে (index অনুযায়ী)। বাড়ালে বড় হবে
     const TEX_SCALE = [1, 1.5, 1.5, 1.5, 1.5, 1.5];
-    const TALL_BIKE_SCALE = 1.5; // মোবাইলে বাইকের জন্য বরাদ্দ উচ্চতা // মোট স্লাইড সংখ্যা
-    const CUSTOM_HIMAL_URL = 'himal.png'; // Index 3 (Himal bike)
-    const CUSTOM_MEAD_URL = 'mead.png';  // Index 2 (Brown bike) এর জন্য
+    // মোবাইলে বাইকের জন্য কতটা উচ্চতা বরাদ্দ হবে (TEX_SCALE এর সাথে মিলিয়ে রাখো)
+    const TALL_BIKE_SCALE = 1.5;
+    const CUSTOM_HIMAL_URL = 'himal.png';
+    const CUSTOM_MEAD_URL = 'mead.png';
 
+    // প্রতিটি স্লাইডের নাম ও ব্যাকগ্রাউন্ড রং। bounds/marks শুধু প্রথম ৪টি বাইকের মূল ছবি কাটার জন্য
     const SLIDES = [
       { name: 'Magenta satin', color: '#782956', bounds: [92, 122, 1749, 992], marks: [{ x0: 1041, y0: 265.5, x1: 1120, y1: 294.5, half: 7.5 }, { x0: 1053, y0: 255, x1: 1109, y1: 275.5, half: 3.6 }] },
       { name: 'Deep sapphire', color: '#033878', bounds: [1972, 121, 3636, 996], marks: [{ x0: 2921, y0: 266, x1: 3002, y1: 294.5, half: 7.5 }, { x0: 2940, y0: 257.5, x1: 2984, y1: 275, half: 3.6 }] },
@@ -635,26 +694,29 @@
       { name: 'Omor', color: '#1f4d5c', bounds: [0, 0, 1, 1], marks: [] }
     ];
 
+    // "RIDE OUT" লেখার প্রতিটি অক্ষরের বাঁ-ডান পজিশন (ডিজাইন অনুযায়ী মাপা)
     const WORD_LETTERS = [
       { ch: 'R', left: 22.5, right: 185 }, { ch: 'I', left: 214.5, right: 245.5 }, { ch: 'D', left: 282.5, right: 464 }, { ch: 'E', left: 495, right: 640 },
       { ch: 'O', left: 760, right: 978 }, { ch: 'U', left: 1010, right: 1187 }, { ch: 'T', left: 1212, right: 1379.5 }
     ];
 
+    // স্লাইড অ্যানিমেশনের গতি: EASE = কার্ভ, MOVE_MS = সময় (মিলিসেকেন্ড), SIDE_SCALE = পাশের বাইক কত ছোট, SIDE_BLUR = পাশের বাইকের ঝাপসা ভাব
     const EASE = [0.51, 0, 0, 0.98];
     const MOVE_MS = 1400;
     const SIDE_SCALE = 740 / 1240;
     const SIDE_BLUR = 4.5;
 
-    // সার্চ কীওয়ার্ড (index অনুযায়ী)
+    // সার্চ কীওয়ার্ড: কোন শব্দ লিখলে কোন স্লাইডে যাবে (index = স্লাইড নম্বর)
     const SEARCH_KEYS = [
-      ['magenta', 'satin', 'ride', 'pink'],     // 0
-      ['taswaf', 'sapphire', 'deep', 'blue'],   // 1
-      ['mead', 'cocoa', 'copper', 'brown'],     // 2
-      ['himal', 'violet', 'pearl', 'purple'],            // 3
-      ['jihad', 'silver', 'grey', 'gray'],              // 4
-      ['omor', 'black', 'teal', 'navy']                 // 5
+      ['magenta', 'satin', 'ride', 'pink'],
+      ['taswaf', 'sapphire', 'deep', 'blue'],
+      ['mead', 'cocoa', 'copper', 'brown'],
+      ['himal', 'violet', 'pearl', 'purple'],
+      ['jihad', 'silver', 'grey', 'gray'],
+      ['omor', 'black', 'teal', 'navy']
     ];
 
+    // HTML এলিমেন্টগুলো ধরে রাখা
     const hero = document.getElementById('hero');
     const dots = document.getElementById('dots');
     const wordEl = document.getElementById('word');
@@ -664,15 +726,22 @@
     const prevBtn = document.getElementById('prevBtn');
     const nextBtn = document.getElementById('nextBtn');
     const specPanel = document.getElementById('specPanel');
-    const menuBtn = document.getElementById('menuBtn');
-    const contactBtn = document.getElementById('contactBtn');
     const specsBtn = document.getElementById('specsBtn');
     const live = document.getElementById('live');
     const searchInput = document.getElementById('searchInput');
+    const storyBtn = document.getElementById('storyBtn');
+    const storyModal = document.getElementById('storyModal');
+    const storyPreview = document.getElementById('storyPreview');
+    const storyHint = document.getElementById('storyHint');
+    const storyShare = document.getElementById('storyShare');
+    const storySave = document.getElementById('storySave');
+    const storyClose = document.getElementById('storyClose');
 
+    // ছোট হেল্পার: clamp = সীমার মধ্যে রাখা, mod = ঋণাত্মক সংখ্যায়ও ঠিক ঘূর্ণন
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     const mod = (n, m) => ((n % m) + m) % m;
 
+    // অবস্থা (state): স্ক্রিন সাইজ, বর্তমান পজিশন (pos), অ্যানিমেশন চলছে কিনা, অটোপ্লে পজ ইত্যাদি
     let W = 0;
     let H = 0;
     let dpr = 1;
@@ -685,6 +754,7 @@
     let firstAutoplayScheduled = false;
     let pausedPointer = false;
     let pausedFocus = false;
+    let pausedModal = false;
     let reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let fontLoaded = false;
@@ -694,9 +764,10 @@
     let renderer = null;
     let glContextLost = false;
 
+    // সোয়াইপ/ড্র্যাগের তথ্য
     const dragState = { id: null, startX: 0, startY: 0, startPos: 0, active: false, samples: [], interruptedTo: null };
 
-    // লেখার ভেরিয়েবল
+    // প্রতিটি স্লাইডের বড় লেখার SVG কোড রাখার ভেরিয়েবল
     let rideOutHtml = '';
     let taswafHtml = '';
     let meadHtml = '';
@@ -704,6 +775,7 @@
     let jihadHtml = '';
     let omorHtml = '';
 
+    // ফন্ট লোড হওয়ার আগে সাধারণ লেখা দেখানো (fallback)
     function setWordFallback() {
       rideOutHtml = '<g id="wordRideOut"><text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text></g>';
       taswafHtml = '<g id="wordTaswaf" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text></g>';
@@ -714,6 +786,7 @@
       wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
     }
 
+    // ফন্ট লোড হলে "RIDE OUT" অক্ষরগুলো ডিজাইনের মাপে বসানো এবং Taswaf/Mead/Himal/Jihad/Omor লেখা তৈরি করা
     function fitWord() {
       if (!fontLoaded) {
         setWordFallback();
@@ -775,6 +848,7 @@
       wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
     }
 
+    // Albert Sans ফন্ট লোড হওয়া পর্যন্ত অপেক্ষা
     function loadFont() {
       if (!document.fonts || !document.fonts.load) {
         fontLoaded = true; fitWord(); requestLayout(); checkReady(); return;
@@ -784,6 +858,7 @@
       });
     }
 
+    // লেআউট বারবার না চালিয়ে ফ্রেমে একবার চালানো
     let layoutQueued = false;
     function requestLayout() {
       if (layoutQueued) return;
@@ -791,6 +866,7 @@
       requestAnimationFrame(() => { layoutQueued = false; layout(); });
     }
 
+    // লেআউট: স্ক্রিন সাইজ দেখে লেখা, বাইক, তীর ও Story বাটনের জায়গা ঠিক করে। ৩ ধরনের স্ক্রিন: wide (ডেস্কটপ), short (কম উচ্চতা), tall (মোবাইল)
     function layout() {
       W = hero.clientWidth;
       H = hero.clientHeight;
@@ -817,7 +893,9 @@
       let ox = 0, oy = 0, wordLeft = 0, wordTop = 0, wordWidth = 0, wordCap = 0;
       let bikeCenterX = 0, bikeCenterY = 0, bikeWidth = 0, ground = 0, step = 1, arrowD = 36;
       let arrowLeftX = 0, arrowRightX = 0, arrowY = 0;
+      let storyX = 0, storyY = 0, storyW = 112, storyH = 40;
 
+      // ডেস্কটপ লেআউট
       if (tier === 'wide') {
         ox = W / 2 - 720 * u; oy = (H - 810 * u) * 0.5;
         const room = panelTop - 8 - (oy + 628 * u);
@@ -825,6 +903,8 @@
         wordLeft = ox + 22.5 * u; wordTop = oy + 159 * u; wordWidth = 1357 * u; wordCap = 198.5 * u;
         bikeCenterX = ox + 710 * u; bikeCenterY = oy + 427 * u; bikeWidth = 762 * u; ground = oy + 628 * u; step = 776 * u;
         arrowD = Math.max(28, 36 * u); arrowLeftX = ox + 229 * u; arrowRightX = ox + 1197.5 * u; arrowY = oy + 433 * u;
+        storyH = arrowD; storyW = Math.max(104, arrowD * 3); storyX = arrowRightX; storyY = arrowY + arrowD / 2 + 12 + storyH / 2;
+      // কম উচ্চতার স্ক্রিনের লেআউট
       } else if (tier === 'short') {
         const navBottom = 46; const band = panelTop - navBottom;
         const su = Math.max(0.01, Math.min(W / 1440, (band - 10) / 478));
@@ -832,6 +912,8 @@
         wordLeft = ox + 22.5 * su; wordTop = oy + 159 * su; wordWidth = 1357 * su; wordCap = 198.5 * su;
         bikeCenterX = ox + 710 * su; bikeCenterY = oy + 427 * su; bikeWidth = 762 * su; ground = oy + 628 * su; step = 776 * su;
         arrowD = Math.max(28, 36 * su); arrowLeftX = ox + 229 * su; arrowRightX = ox + 1197.5 * su; arrowY = oy + 433 * su;
+        storyH = arrowD; storyW = Math.max(104, arrowD * 3); storyX = arrowRightX; storyY = arrowY + arrowD / 2 + 12 + storyH / 2;
+      // মোবাইল/ট্যাবলেট (লম্বা স্ক্রিন) লেআউট: বাইক বড় করা, তীর ও Story বাটন নিচে বসানো
       } else {
         const tablet = hero.classList.contains('tablet');
         const navBottom = tablet ? 84 : 58; const band = panelTop - navBottom;
@@ -843,7 +925,9 @@
         wordWidth = 1357 * wordK * k; wordCap = 198.5 * wordK * k; wordLeft = W / 2 - wordWidth / 2; wordTop = top;
         bikeWidth = bikeW * k; bikeCenterX = W / 2; bikeCenterY = top + (overlap + bikeH) * k - 0.2638 * bikeW * k; ground = top + (overlap + bikeH) * k;
         step = W / 2 - 0.022 * W + (bikeWidth * SIDE_SCALE) / 2;
-        arrowD = d; arrowLeftX = W / 2 - 0.85 * d; arrowRightX = W / 2 + 0.85 * d; arrowY = ground + 24 + d / 2;
+        arrowD = d; storyH = d; storyW = Math.max(112, d * 2.7);
+        arrowLeftX = W / 2 - (storyW / 2 + 14 + d / 2); arrowRightX = W / 2 + (storyW / 2 + 14 + d / 2); arrowY = ground + 24 + d / 2;
+        storyX = W / 2; storyY = arrowY;
       }
 
       wordEl.style.left = wordLeft + 'px'; wordEl.style.top = wordTop + 'px'; wordEl.style.width = wordWidth + 'px'; wordEl.style.height = wordCap + 'px';
@@ -855,6 +939,8 @@
       prevBtn.style.left = arrowLeftX + 'px'; prevBtn.style.top = arrowY + 'px'; prevBtn.style.width = arrowD + 'px'; prevBtn.style.height = arrowD + 'px';
       nextBtn.style.left = arrowRightX + 'px'; nextBtn.style.top = arrowY + 'px'; nextBtn.style.width = arrowD + 'px'; nextBtn.style.height = arrowD + 'px';
 
+      storyBtn.style.left = storyX + 'px'; storyBtn.style.top = storyY + 'px'; storyBtn.style.width = storyW + 'px'; storyBtn.style.height = storyH + 'px'; storyBtn.style.fontSize = Math.max(12, storyH * 0.31) + 'px';
+
       const s = bikeWidth / 762; const tileW = Math.max(22, 45.4 * s); const tileH = Math.max(20, 41 * s);
       dots.style.height = Math.max(0, wordTop + 0.75 * wordCap) + 'px';
       dots.style.backgroundSize = tileW + 'px ' + tileH + 'px';
@@ -864,6 +950,7 @@
       drawBackground();
     }
 
+    // রং হেল্পার: hex থেকে RGB, দুই স্লাইডের রং মিশিয়ে মাঝের রং বের করা, রং হালকা/গাঢ় করা
     function hexToRgb(hex) {
       const h = hex.replace('#', '');
       return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -880,6 +967,7 @@
       return [Math.round(clamp(c[0] + (255 - c[0]) * t, 0, 255)), Math.round(clamp(c[1] + (255 - c[1]) * t, 0, 255)), Math.round(clamp(c[2] + (255 - c[2]) * t, 0, 255))];
     }
 
+    // পেজের ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট আঁকা: বর্তমান স্লাইডের রং অনুযায়ী উপরে গাঢ়, নিচে হালকা
     function drawBackground() {
       if (!layoutData) return;
       const rows = [0, 70, 120, 200, 248, 300, 380, 450, 530, 610, 700, 810];
@@ -905,6 +993,7 @@
       hero.style.background = 'linear-gradient(to bottom,' + stops.join(',') + ')';
     }
 
+    // অ্যানিমেশনের ইজিং ফাংশন (স্মুথ শুরু ও শেষ)
     function bezier(t, p1, p2) { const mt = 1 - t; return 3 * mt * mt * t * p1 + 3 * mt * t * t * p2 + t * t * t; }
     function ease(x) {
       let lo = 0, hi = 1;
@@ -917,8 +1006,10 @@
       return bezier((lo + hi) / 2, EASE[0], EASE[2]);
     }
 
+    // স্ক্রিন রিডারকে স্লাইডের নাম জানানো
     function announce(to) { live.textContent = SLIDES[mod(Math.round(to), COUNT)].name; }
 
+    // নতুন স্লাইডে যাওয়ার অ্যানিমেশন শুরু
     function startMove(to, opts) {
       const manual = !!(opts && opts.manual);
       clearTimeout(autoplayTimer);
@@ -928,19 +1019,21 @@
       settled = false;
     }
 
+    // অ্যানিমেশন শেষ হলে: অপেক্ষায় থাকা ক্লিক চালানো বা অটোপ্লে আবার শুরু
     function onSettled() {
       settled = true;
       if (queuedDir) { const d = queuedDir; queuedDir = 0; startMove(Math.round(pos) + d, { manual: true }); }
       else scheduleAutoplay(2000);
     }
 
+    // তীর বাটন চাপলে একটি স্লাইড আগে/পরে যাওয়া
     function go(dir, manual) {
       if (dragState.active) return;
       if (move) { queuedDir = dir; return; }
       startMove(Math.round(pos) + dir, { manual: !!manual });
     }
 
-    // ===== Search system =====
+    // সার্চ: লেখা কীওয়ার্ডের সাথে মিলিয়ে স্লাইড নম্বর খোঁজা (কমপক্ষে ২ অক্ষর)
     function findSlide(q) {
       q = q.trim().toLowerCase();
       if (q.length < 2) return -1;
@@ -950,15 +1043,17 @@
       return -1;
     }
 
+    // সার্চে পাওয়া স্লাইডে সবচেয়ে ছোট পথে যাওয়া
     function goToIndex(target) {
       if (dragState.active) return;
       queuedDir = 0;
       const base = move ? move.to : Math.round(pos);
-      const delta = mod(target - base + Math.floor(COUNT / 2), COUNT) - Math.floor(COUNT / 2); // shortest path
+      const delta = mod(target - base + Math.floor(COUNT / 2), COUNT) - Math.floor(COUNT / 2);
       if (delta === 0) return;
       startMove(base + delta, { manual: true });
     }
 
+    // সার্চ চালানো; না মিললে Enter দিলে বক্স কাঁপে
     function runSearch(isEnter) {
       const q = searchInput.value;
       const idx = findSlide(q);
@@ -971,23 +1066,25 @@
         searchInput.classList.add('nomatch');
       }
     }
-    // =========================
 
+    // অটোপ্লে: কিছুক্ষণ পর নিজে নিজে পরের স্লাইডে যাওয়া (সার্চ করা বা পপআপ খোলা থাকলে থামে)
     function scheduleAutoplay(delay) {
       clearTimeout(autoplayTimer);
-      if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || document.hidden) return;
+      if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || pausedModal || document.hidden) return;
       autoplayTimer = setTimeout(() => {
-        if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || document.hidden) return;
+        if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || pausedModal || document.hidden) return;
         startMove(Math.round(pos) + 1, { manual: false });
       }, typeof delay === 'number' ? delay : 2000);
     }
 
+    // পেজ প্রথম দেখানোর পর অটোপ্লে শুরু
     function startFirstAutoplay() {
       if (firstAutoplayScheduled || reduced || !renderer || glContextLost || !revealed) return;
       firstAutoplayScheduled = true;
       setTimeout(() => scheduleAutoplay(2000), 1000);
     }
 
+    // প্রতি ফ্রেমে চলে: অ্যানিমেশনের পজিশন বদলানো, লেখা fade করা, ব্যাকগ্রাউন্ড ও বাইক আঁকা
     function tick(now) {
       if (move) {
         const x = clamp((now - move.start) / MOVE_MS, 0, 1);
@@ -995,7 +1092,7 @@
         if (x >= 1) { pos = move.to; move = null; onSettled(); }
       }
 
-      // === লেখা পরিবর্তন করার লজিক (Taswaf এবং Mead) ===
+      // বড় লেখা বদলানো: যে স্লাইড কাছে আসে তার লেখা ফুটে ওঠে, বাকিগুলো মিলিয়ে যায়
       const elRideOut = document.getElementById('wordRideOut');
       const elTaswaf = document.getElementById('wordTaswaf');
       const elMead = document.getElementById('wordMead');
@@ -1033,13 +1130,13 @@
         elOmor.style.opacity = omorOpacity;
         elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity - jihadOpacity - omorOpacity);
       }
-      // =================================
 
       drawBackground();
       if (renderer && !glContextLost) renderer.draw(pos, layoutData);
       requestAnimationFrame(tick);
     }
 
+    // সোয়াইপ/ড্র্যাগ: আঙুল রাখা, সরানো ও ছাড়ার তিনটি ধাপ। ছাড়ার সময় গতি দেখে স্লাইড ঠিক হয়
     function onPointerDown(e) {
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (dragState.id !== null) return;
@@ -1052,6 +1149,7 @@
       try { dragSurface.setPointerCapture(e.pointerId); } catch (err) {}
     }
 
+    // আঙুল সরালে বাইক আঙুলের সাথে সরে
     function onPointerMove(e) {
       if (e.pointerId !== dragState.id) return;
       const dx = e.clientX - dragState.startX; const dy = e.clientY - dragState.startY;
@@ -1067,6 +1165,7 @@
       while (dragState.samples.length && now - dragState.samples[0].t > 90) dragState.samples.shift();
     }
 
+    // আঙুল ছাড়লে সবচেয়ে কাছের স্লাইডে বসে যাওয়া
     function endDrag(e, cancelled) {
       if (e.pointerId !== dragState.id) return;
       const wasActive = dragState.active; const interruptedTo = dragState.interruptedTo;
@@ -1099,6 +1198,7 @@
     function onPointerCancel(e) { if (e.pointerId === dragState.id) endDrag(e, true); }
     function onLostPointerCapture(e) { if (e.pointerId === dragState.id) endDrag(e, true); }
 
+    // ছবির প্রসেসিং: মূল ছবির কিছু লোগো/দাগ মুছে আশেপাশের রং দিয়ে ভরাট করা (শুধু প্রথম ৪টি বাইকের জন্য)
     function sampleRGB(orig, w, h, x, y, out) {
       if (x < 0) x = 0; else if (x > w - 1) x = w - 1;
       if (y < 0) y = 0; else if (y > h - 1) y = h - 1;
@@ -1148,6 +1248,7 @@
       }
     }
 
+    // বাইকের নিচের ছায়া আঁকা
     function drawShadow(ctx, cx, cy, rx, ry, a) {
       ctx.save(); ctx.translate(cx, cy); ctx.scale(rx, ry);
       const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
@@ -1157,6 +1258,7 @@
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     }
 
+    // মূল ছবি থেকে ৪টি বাইক কেটে আলাদা টেক্সচার বানানো
     function buildTextures(img) {
       const scale = img.naturalWidth / 3840;
       return SLIDES.slice(0, 4).map(slide => {
@@ -1181,10 +1283,12 @@
         const bikeW = 1780; const bikeH = ch * (bikeW / cw);
         octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
         octx.drawImage(crop, 134, 960 - bikeH, bikeW, bikeH);
+        out.contentW = bikeW; out.contentH = bikeH;
         return out;
       });
     }
 
+    // নিজের ছবি (tas, mead, himal, jihad, omor) প্রস্তুত করা: সাদা ব্যাকগ্রাউন্ড মোছা, বাইকের মাপে কাটা, ছায়া যোগ করা। safe=true হলে শুধু কিনারার সাদা মোছে
     function processCustomBike(img, safe) {
       const temp = document.createElement('canvas');
       temp.width = img.naturalWidth; temp.height = img.naturalHeight;
@@ -1195,7 +1299,6 @@
       let hasAlpha = false;
       for (let i = 3; i < data.length; i += 4) { if (data[i] < 250) { hasAlpha = true; break; } }
       if (!hasAlpha && safe) {
-        // শুধু কিনারা থেকে সংযুক্ত সাদা ব্যাকগ্রাউন্ড মোছা (বাইকের ভেতরের সাদা অংশ থাকবে)
         const w = temp.width, h = temp.height;
         const seen = new Uint8Array(w * h);
         const stack = [];
@@ -1212,18 +1315,15 @@
           if (y > 0) stack.push(p - w);
           if (y < h - 1) stack.push(p + w);
         }
-        // একদম খাঁটি সাদা (স্পোকের ফাঁক) মোছা
         for (let i = 0; i < data.length; i += 4) {
           if (data[i] >= 251 && data[i+1] >= 251 && data[i+2] >= 251) data[i+3] = 0;
         }
       }
-      // সাদা ব্যাকগ্রাউন্ড রিমুভ
       for (let i = 0; i < data.length; i += 4) {
         if (!hasAlpha && !safe && data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
       }
       tCtx.putImageData(imgData, 0, 0);
 
-      // Auto-Crop বাউন্ডারি বের করা
       let minX = temp.width, minY = temp.height, maxX = 0, maxY = 0;
       for (let y = 0; y < temp.height; y++) {
         for (let x = 0; x < temp.width; x++) {
@@ -1235,7 +1335,7 @@
       }
 
       const cropW = maxX - minX + 1; const cropH = maxY - minY + 1;
-      if (cropW <= 0 || cropH <= 0) return temp; // Fallback
+      if (cropW <= 0 || cropH <= 0) return temp;
 
       const out = document.createElement('canvas'); out.width = 2048; out.height = 1024;
       const ctx = out.getContext('2d');
@@ -1251,10 +1351,12 @@
 
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(temp, minX, minY, cropW, cropH, drawX, drawY, drawW, drawH);
+      out.contentW = drawW; out.contentH = drawH;
 
       return out;
     }
 
+    // কোন বাইক স্ক্রিনের কোথায় কত বড় আঁকা হবে তা হিসাব করা (মাঝেরটা বড়, পাশেরগুলো ছোট ও ঝাপসা)
     function getQuads(p, layout) {
       if (!layout) return [];
       const bikeCenterX = layout.bikeCenterX, bikeCenterY = layout.bikeCenterY, bikeWidth = layout.bikeWidth;
@@ -1265,8 +1367,9 @@
       for (let i = base - reach; i <= base + reach; i++) {
         const o = i - p; const t = Math.min(1, Math.abs(o));
         const s = 1 + (SIDE_SCALE - 1) * t;
-        const f = layout.tall ? TEX_SCALE[mod(i, COUNT)] : 1;
-        const cx = bikeCenterX + o * step; const q0 = bikeWidth * s / 1780; const q = q0 * f;
+        const cx = bikeCenterX + o * step; const q0 = bikeWidth * s / 1780;
+        const tx = mod(i, COUNT); const contentW = (textures && textures[tx] && textures[tx].contentW) || 1780;
+        const f = layout.tall ? Math.min(TEX_SCALE[tx], (0.94 * W) / (contentW * q0)) : 1; const q = q0 * f;
         const left = cx - 1024 * q; const top = (bikeCenterY + 469.5 * q0) - 960 * q;
         const w = 2048 * q; const h = 1024 * q; const sigma = SIDE_BLUR * (bikeWidth / 762) * t;
 
@@ -1277,6 +1380,7 @@
       return items;
     }
 
+    // WebGL শেডার সেটআপ (দ্রুত ছবি আঁকার জন্য)
     function compileShader(gl, type, src) {
       const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
       if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { const log = gl.getShaderInfoLog(sh); gl.deleteShader(sh); throw new Error(log || 'shader compile failed'); }
@@ -1291,6 +1395,7 @@
       return program;
     }
 
+    // WebGL না চললে সাধারণ 2D ক্যানভাস দিয়ে আঁকার ব্যবস্থা
     function create2DRenderer(canvases) {
       const ctx = bikeCanvas.getContext('2d'); if (!ctx) return null;
       return {
@@ -1307,6 +1412,7 @@
       };
     }
 
+    // WebGL দিয়ে বাইক আঁকা: ঝাপসা ইফেক্ট সহ
     function createRenderer(canvases) {
       const gl = bikeCanvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false });
       if (!gl) return create2DRenderer(canvases);
@@ -1373,6 +1479,7 @@
       } catch (err) { return create2DRenderer(canvases); }
     }
 
+    // ছবি লোড করা; নিজের ছবি না পেলে সমস্যা না করে বাদ দেয়
     function loadImage(url) {
       return new Promise((resolve, reject) => {
         const img = new Image(); img.crossOrigin = 'anonymous';
@@ -1386,12 +1493,14 @@
       });
     }
 
+    // ফন্ট ও ছবি দুটোই লোড হলে পেজ দেখানো
     function checkReady() { if (fontLoaded && imageReady && !revealed) reveal(); }
 
+    // পেজ দেখানো: সব এলিমেন্ট নিচ থেকে fade-in হয়ে আসে
     function reveal() {
       if (revealed) return; revealed = true; hero.classList.remove('pending');
       if (!reduced) {
-        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [prevBtn, 150], [nextBtn, 150], [specPanel, 150]];
+        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [prevBtn, 150], [nextBtn, 150], [storyBtn, 150], [specPanel, 150]];
         for (const [el, delay] of items) {
           if (!el) continue;
           el.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 850, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
@@ -1400,12 +1509,140 @@
       startFirstAutoplay();
     }
 
+    // বাটনে কিবোর্ড ফোকাস থাকলে অটোপ্লে থামানো
     function updateFocusPause() {
-      const focused = [menuBtn, contactBtn, specsBtn, prevBtn, nextBtn].some(btn => { try { return btn.matches(':focus-visible'); } catch (err) { return false; } });
-      if (searchInput === document.activeElement) return; // সার্চ করার সময় pause থাকবে
+      const focused = [specsBtn, prevBtn, nextBtn, storyBtn].some(btn => { try { return btn.matches(':focus-visible'); } catch (err) { return false; } });
+      if (searchInput === document.activeElement) return;
       if (focused !== pausedFocus) { pausedFocus = focused; if (pausedFocus) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); }
     }
 
+    // স্টোরি শেয়ার: স্টোরির ছবিতে বসানো লেখা ও স্পেক (এখানে বদলালে স্টোরিতেও বদলাবে)
+    const STORY_WORDS = ['RIDE OUT', 'Taswaf', 'Mead', 'Himal', 'Jihad', 'Omor'];
+    const STORY_STATS = [['299 km/h', 'Top Speed'], ['2.9 sec', 'Acceleration'], ['1200 cc V4', 'Engine']];
+    let storyBlob = null, storyUrl = '', storyName = 'halvenmotos.png', storyIdx = 0;
+
+    // গোল কোণা বক্স আঁকার হেল্পার
+    function roundRectPath(ctx, x, y, w, h, r) {
+      ctx.beginPath(); ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+    }
+
+    // বর্তমান স্লাইড থেকে ১০৮০x১৯২০ স্টোরি ছবি বানানো (Instagram/Facebook স্টোরির সাইজ)। উপর-নিচের ~২৫০px খালি রাখা হয়, কারণ অ্যাপ ওখানে বাটন দেখায়
+    function renderStory(idx) {
+      return new Promise(resolve => {
+        const c = document.createElement('canvas'); c.width = 1080; c.height = 1920;
+        const ctx = c.getContext('2d');
+        const FONT = '"Albert Sans", Arial, sans-serif';
+
+        const base = hexToRgb(SLIDES[idx].color);
+        // ব্যাকগ্রাউন্ড: স্লাইডের রং অনুযায়ী গ্র্যাডিয়েন্ট
+        const bg = ctx.createLinearGradient(0, 0, 0, 1920);
+        [[0, -0.34], [0.14, -0.2], [0.3, 0], [0.55, 0.3], [0.78, 0.62], [1, 0.82]].forEach(([p, t]) => {
+          const cc = colorForAmount(base, t); bg.addColorStop(p, 'rgb(' + cc.join(',') + ')');
+        });
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1920);
+
+        // উপরের ডট প্যাটার্ন
+        for (let y = 30, r = 0; y < 900; y += 50, r++) {
+          for (let x = (r % 2) * 27; x < 1080; x += 54) {
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.29 * (1 - y / 900)).toFixed(3) + ')';
+            ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+        ctx.font = '400 46px ' + FONT;
+        // উপরে ব্র্যান্ড নাম
+        ctx.fillText('HalvenMotos®', 540, 330);
+
+        // বড় লেখা ও বাইক বসানো: দুটো একসাথে মাঝামাঝি জায়গায় আনা হয়
+        const tex = textures[idx];
+        const cw = tex.contentW || 1780, ch = tex.contentH || 940;
+        const sc = Math.min(1000 / cw, 780 / ch);
+        const word = STORY_WORDS[idx];
+        let size = 360;
+        ctx.font = '450 ' + size + 'px ' + FONT;
+        const ww = ctx.measureText(word).width;
+        if (ww > 960) { size = size * 960 / ww; ctx.font = '450 ' + size + 'px ' + FONT; }
+        const wordBase = 700, bikeTop = 620;
+        const ground = bikeTop + ch * sc;
+        const off = Math.max(0, (450 + 1420) / 2 - (wordBase - size * 0.7 + ground) / 2);
+
+        ctx.fillStyle = '#fff';
+        ctx.fillText(word, 540, wordBase + off);
+        ctx.drawImage(tex, 540 - 1024 * sc, ground + off - 960 * sc, 2048 * sc, 1024 * sc);
+
+        // নিচে স্পেক প্যানেল (Top Speed, Acceleration, Engine)
+        roundRectPath(ctx, 60, 1460, 960, 190, 44);
+        ctx.fillStyle = 'rgba(246,246,246,0.95)'; ctx.fill();
+        STORY_STATS.forEach((st, i) => {
+          const x = 220 + i * 320;
+          ctx.fillStyle = '#1d222b'; ctx.font = '560 46px ' + FONT; ctx.fillText(st[0], x, 1545);
+          ctx.fillStyle = '#4b4f57'; ctx.font = '400 30px ' + FONT; ctx.fillText(st[1], x, 1595);
+          if (i) { ctx.fillStyle = 'rgba(29,34,43,0.12)'; ctx.fillRect(x - 160, 1495, 2, 110); }
+        });
+
+        // ছবিকে PNG ফাইলে রূপান্তর
+        c.toBlob(b => resolve(b), 'image/png');
+      });
+    }
+
+    // শেয়ারের জন্য PNG ফাইল অবজেক্ট বানানো
+    function storyFile() { return new File([storyBlob], storyName, { type: 'image/png' }); }
+
+    // ফোনের নিজস্ব শেয়ার মেনু ছবি ফাইল শেয়ার করতে পারে কিনা যাচাই (কম্পিউটারে সাধারণত পারে না)
+    function canShareStory() {
+      try { return !!(storyBlob && navigator.share && navigator.canShare && navigator.canShare({ files: [storyFile()] })); }
+      catch (err) { return false; }
+    }
+
+    // Add Story চাপলে: অটোপ্লে থামিয়ে স্টোরি ছবি বানানো ও প্রিভিউ দেখানো
+    async function openStory() {
+      if (!textures || !storyModal.hidden) return;
+      storyIdx = mod(Math.round(pos), COUNT);
+      pausedModal = true; clearTimeout(autoplayTimer);
+      storyBlob = null; storyPreview.removeAttribute('src');
+      storyShare.hidden = true; storySave.hidden = true;
+      storyHint.textContent = 'Preparing your story…';
+      storyModal.hidden = false;
+      const blob = await renderStory(storyIdx);
+      if (storyModal.hidden || !blob) return;
+      storyBlob = blob;
+      storyName = 'halvenmotos-' + STORY_WORDS[storyIdx].toLowerCase().replace(/\s+/g, '-') + '.png';
+      if (storyUrl) URL.revokeObjectURL(storyUrl);
+      storyUrl = URL.createObjectURL(blob); storyPreview.src = storyUrl;
+      const canShare = canShareStory();
+      storyShare.hidden = !canShare; storySave.hidden = false;
+      storyHint.textContent = canShare
+        ? 'Tap Share, pick Instagram or Facebook, then choose Story.'
+        : 'Save the image, then add it to your Instagram or Facebook story from the app.';
+    }
+
+    // পপআপ বন্ধ করে অটোপ্লে আবার চালু
+    function closeStory() {
+      storyModal.hidden = true; pausedModal = false;
+      if (settled) scheduleAutoplay(2000);
+    }
+
+    // স্টোরি বাটনগুলোর ক্লিক সংযোগ: Share = ফোনের শেয়ার মেনু (সেখান থেকে Instagram/Facebook বেছে Story নেওয়া যায়), Save = ছবি ডাউনলোড
+    function setupStory() {
+      storyBtn.addEventListener('click', openStory);
+      storyClose.addEventListener('click', closeStory);
+      storyModal.addEventListener('click', e => { if (e.target === storyModal) closeStory(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !storyModal.hidden) closeStory(); });
+      storyShare.addEventListener('click', async () => {
+        if (!storyBlob) return;
+        try { await navigator.share({ files: [storyFile()], title: 'HalvenMotos', text: 'HalvenMotos ' + STORY_WORDS[storyIdx] }); } catch (err) {}
+      });
+      storySave.addEventListener('click', () => {
+        if (!storyBlob) return;
+        const a = document.createElement('a'); a.href = storyUrl; a.download = storyName;
+        document.body.appendChild(a); a.click(); a.remove();
+      });
+    }
+
+    // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
     function init() {
       setWordFallback(); requestLayout();
       prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
@@ -1414,7 +1651,6 @@
       document.addEventListener('focusin', () => setTimeout(updateFocusPause, 0)); document.addEventListener('focusout', () => setTimeout(updateFocusPause, 0));
       document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); });
 
-      // সার্চ ইভেন্ট
       searchInput.addEventListener('input', () => runSearch(false));
       searchInput.addEventListener('keydown', e => {
         if (e.key === 'Enter') { e.preventDefault(); runSearch(true); searchInput.blur(); }
@@ -1422,7 +1658,9 @@
       searchInput.addEventListener('focus', () => { pausedFocus = true; clearTimeout(autoplayTimer); });
       searchInput.addEventListener('blur', () => { pausedFocus = false; if (settled) scheduleAutoplay(2000); });
 
-      const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setupStory();
+
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onReducedChange = () => {
         reduced = mq.matches;
         if (reduced) { clearTimeout(autoplayTimer); if (move) { pos = move.to; move = null; settled = true; } }
@@ -1441,6 +1679,7 @@
 
       loadFont();
 
+      // সব ছবি একসাথে লোড করে টেক্সচার বানানো। কোনো নিজের ছবি না পেলে সেই স্লাইডে প্রথম বাইক দেখায়
       Promise.all([
         loadImage(WEBP_URL),
         loadImage(CUSTOM_BIKE_URL).catch(() => null),
@@ -1463,6 +1702,7 @@
       })
       .catch((err) => { console.error("Image load failed", err); imageReady = true; checkReady(); });
 
+      // অ্যানিমেশন লুপ চালু। ৬ সেকেন্ডের মধ্যে কিছু লোড না হলেও পেজ দেখানো হবে
       requestAnimationFrame(tick); setTimeout(reveal, 6000);
     }
 
