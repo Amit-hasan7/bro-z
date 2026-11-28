@@ -67,6 +67,7 @@
     .js .hero.pending .bikeCanvas,
     .js .hero.pending .nav,
     .js .hero.pending .arrow,
+    .js .hero.pending .searchBox,
     .js .hero.pending .specPanel{
       opacity:0;
     }
@@ -253,6 +254,36 @@
       height:44px;
       font-size:14.5px;
     }
+
+    /* Search box */
+    .searchBox{
+      position:absolute;
+      z-index:6;
+      left:50%;
+      transform:translateX(-50%);
+      top:calc(var(--u) * 78);
+      width:min(220px,60vw);
+    }
+    .hero.short .searchBox{top:50px}
+    .hero.tall .searchBox{top:62px}
+    .hero.tall.tablet .searchBox{top:92px}
+    .searchBox input{
+      width:100%;
+      height:32px;
+      padding:0 14px;
+      border:0;
+      border-radius:99px;
+      background:rgba(255,255,255,.95);
+      color:#1d222b;
+      font:inherit;
+      font-size:13px;
+      text-align:center;
+      outline:none;
+      box-shadow:0 2px 10px rgba(0,0,0,.12);
+    }
+    .searchBox input::placeholder{color:#7a7f88}
+    .searchBox input.nomatch{animation:shake .3s}
+    @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 
     .arrow{
       position:absolute;
@@ -512,6 +543,10 @@
       <button class="contact" id="contactBtn" type="button">Contact Now</button>
     </header>
 
+    <div class="searchBox">
+      <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
+    </div>
+
     <button class="arrow prev" id="prevBtn" type="button" aria-label="Previous colour">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8H1.6M7 2.4 1.4 8 7 13.6"/></svg>
     </button>
@@ -582,6 +617,7 @@
 
     // কাস্টম ছবি সমূহ
     const CUSTOM_BIKE_URL = 'tas.png';   // Index 1 (Blue bike) এর জন্য
+    const CUSTOM_HIMAL_URL = 'himal.png'; // Index 3 (Himal bike)
     const CUSTOM_MEAD_URL = 'mead.png';  // Index 2 (Brown bike) এর জন্য
 
     const SLIDES = [
@@ -601,6 +637,14 @@
     const SIDE_SCALE = 740 / 1240;
     const SIDE_BLUR = 4.5;
 
+    // সার্চ কীওয়ার্ড (index অনুযায়ী)
+    const SEARCH_KEYS = [
+      ['magenta', 'satin', 'ride', 'pink'],     // 0
+      ['taswaf', 'sapphire', 'deep', 'blue'],   // 1
+      ['mead', 'cocoa', 'copper', 'brown'],     // 2
+      ['himal', 'violet', 'pearl', 'purple']             // 3
+    ];
+
     const hero = document.getElementById('hero');
     const dots = document.getElementById('dots');
     const wordEl = document.getElementById('word');
@@ -614,6 +658,7 @@
     const contactBtn = document.getElementById('contactBtn');
     const specsBtn = document.getElementById('specsBtn');
     const live = document.getElementById('live');
+    const searchInput = document.getElementById('searchInput');
 
     const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
     const mod = (n, m) => ((n % m) + m) % m;
@@ -645,12 +690,14 @@
     let rideOutHtml = '';
     let taswafHtml = '';
     let meadHtml = '';
+    let himalHtml = '';
 
     function setWordFallback() {
       rideOutHtml = '<g id="wordRideOut"><text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text></g>';
       taswafHtml = '<g id="wordTaswaf" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text></g>';
       meadHtml = '<g id="wordMead" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text></g>';
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml;
+      himalHtml = '<g id="wordHimal" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text></g>';
+      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml;
     }
 
     function fitWord() {
@@ -699,7 +746,11 @@
         '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text>' +
         '</g>';
 
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml;
+      himalHtml = '<g id="wordHimal" style="opacity:0;">' +
+        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text>' +
+        '</g>';
+
+      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml;
     }
 
     function loadFont() {
@@ -867,6 +918,39 @@
       startMove(Math.round(pos) + dir, { manual: !!manual });
     }
 
+    // ===== Search system =====
+    function findSlide(q) {
+      q = q.trim().toLowerCase();
+      if (q.length < 2) return -1;
+      for (let i = 0; i < SEARCH_KEYS.length; i++) {
+        if (SEARCH_KEYS[i].some(k => k.startsWith(q))) return i;
+      }
+      return -1;
+    }
+
+    function goToIndex(target) {
+      if (dragState.active) return;
+      queuedDir = 0;
+      const base = move ? move.to : Math.round(pos);
+      const delta = mod(target - base + 2, 4) - 2; // shortest path
+      if (delta === 0) return;
+      startMove(base + delta, { manual: true });
+    }
+
+    function runSearch(isEnter) {
+      const q = searchInput.value;
+      const idx = findSlide(q);
+      if (idx >= 0) {
+        searchInput.classList.remove('nomatch');
+        goToIndex(idx);
+      } else if (isEnter && q.trim()) {
+        searchInput.classList.remove('nomatch');
+        void searchInput.offsetWidth;
+        searchInput.classList.add('nomatch');
+      }
+    }
+    // =========================
+
     function scheduleAutoplay(delay) {
       clearTimeout(autoplayTimer);
       if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || document.hidden) return;
@@ -893,24 +977,27 @@
       const elRideOut = document.getElementById('wordRideOut');
       const elTaswaf = document.getElementById('wordTaswaf');
       const elMead = document.getElementById('wordMead');
+      const elHimal = document.getElementById('wordHimal');
 
-      if (elRideOut && elTaswaf && elMead) {
+      if (elRideOut && elTaswaf && elMead && elHimal) {
         const localPos = mod(pos, 4);
 
-        // Taswaf (ইনডেক্স ১)
         let diffTaswaf = Math.abs(localPos - 1);
         diffTaswaf = Math.min(diffTaswaf, 4 - diffTaswaf);
         const taswafOpacity = Math.max(0, 1 - diffTaswaf);
 
-        // Mead (ইনডেক্স ২)
         let diffMead = Math.abs(localPos - 2);
         diffMead = Math.min(diffMead, 4 - diffMead);
         const meadOpacity = Math.max(0, 1 - diffMead);
 
+        let diffHimal = Math.abs(localPos - 3);
+        diffHimal = Math.min(diffHimal, 4 - diffHimal);
+        const himalOpacity = Math.max(0, 1 - diffHimal);
+
         elTaswaf.style.opacity = taswafOpacity;
         elMead.style.opacity = meadOpacity;
-        // Ride Out শুধু তখনই দেখা যাবে যখন Taswaf/Mead কোনোটাই পুরো নেই
-        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity);
+        elHimal.style.opacity = himalOpacity;
+        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity);
       }
       // =================================
 
@@ -1071,9 +1158,11 @@
 
       const imgData = tCtx.getImageData(0, 0, temp.width, temp.height);
       const data = imgData.data;
+      let hasAlpha = false;
+      for (let i = 3; i < data.length; i += 4) { if (data[i] < 250) { hasAlpha = true; break; } }
       // সাদা ব্যাকগ্রাউন্ড রিমুভ
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
+        if (!hasAlpha && data[i] > 240 && data[i+1] > 240 && data[i+2] > 240) data[i+3] = 0;
       }
       tCtx.putImageData(imgData, 0, 0);
 
@@ -1098,11 +1187,10 @@
       drawShadow(ctx, 134 + 0.158 * 1780, 957, 300, 26, 0.85); drawShadow(ctx, 134 + 0.843 * 1780, 957, 300, 26, 0.85);
 
       const maxW = 1780; const maxH = 960;
-      // ছবিটিকে ক্যানভাসের ভেতর ফিট করা (Contain)
       const scale = Math.min(maxW / cropW, maxH / cropH);
       const drawW = cropW * scale; const drawH = cropH * scale;
-      const drawX = 134 + (maxW - drawW) / 2; // হরাইজন্টালি সেন্টার
-      const drawY = 960 - drawH; // গ্রাউন্ড লাইনে বসানো
+      const drawX = 134 + (maxW - drawW) / 2;
+      const drawY = 960 - drawH;
 
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(temp, minX, minY, cropW, cropH, drawX, drawY, drawW, drawH);
@@ -1230,7 +1318,7 @@
     function loadImage(url) {
       return new Promise((resolve, reject) => {
         const img = new Image(); img.crossOrigin = 'anonymous';
-        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL);
+        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL);
         img.onload = () => resolve(img);
         img.onerror = () => {
           if (!isCustom && !triedPng) { triedPng = true; img.src = PNG_URL; }
@@ -1245,7 +1333,7 @@
     function reveal() {
       if (revealed) return; revealed = true; hero.classList.remove('pending');
       if (!reduced) {
-        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [prevBtn, 150], [nextBtn, 150], [specPanel, 150]];
+        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [prevBtn, 150], [nextBtn, 150], [specPanel, 150]];
         for (const [el, delay] of items) {
           if (!el) continue;
           el.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 850, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
@@ -1256,6 +1344,7 @@
 
     function updateFocusPause() {
       const focused = [menuBtn, contactBtn, specsBtn, prevBtn, nextBtn].some(btn => { try { return btn.matches(':focus-visible'); } catch (err) { return false; } });
+      if (searchInput === document.activeElement) return; // সার্চ করার সময় pause থাকবে
       if (focused !== pausedFocus) { pausedFocus = focused; if (pausedFocus) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); }
     }
 
@@ -1266,6 +1355,14 @@
       window.addEventListener('pointerup', onPointerUp); window.addEventListener('pointercancel', onPointerCancel); dragSurface.addEventListener('lostpointercapture', onLostPointerCapture);
       document.addEventListener('focusin', () => setTimeout(updateFocusPause, 0)); document.addEventListener('focusout', () => setTimeout(updateFocusPause, 0));
       document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); });
+
+      // সার্চ ইভেন্ট
+      searchInput.addEventListener('input', () => runSearch(false));
+      searchInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); runSearch(true); searchInput.blur(); }
+      });
+      searchInput.addEventListener('focus', () => { pausedFocus = true; clearTimeout(autoplayTimer); });
+      searchInput.addEventListener('blur', () => { pausedFocus = false; if (settled) scheduleAutoplay(2000); });
 
       const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onReducedChange = () => {
@@ -1289,13 +1386,15 @@
       Promise.all([
         loadImage(WEBP_URL),
         loadImage(CUSTOM_BIKE_URL).catch(() => null),
-        loadImage(CUSTOM_MEAD_URL).catch(() => null)
+        loadImage(CUSTOM_MEAD_URL).catch(() => null),
+        loadImage(CUSTOM_HIMAL_URL).catch(() => null)
       ])
-      .then(([sheet, customImg, meadImg]) => {
+      .then(([sheet, customImg, meadImg, himalImg]) => {
         try {
           textures = buildTextures(sheet);
           if (customImg) textures[1] = processCustomBike(customImg);
           if (meadImg) textures[2] = processCustomBike(meadImg);
+          if (himalImg) textures[3] = processCustomBike(himalImg);
           renderer = createRenderer(textures);
         } catch (err) { console.error("Texture processing failed", err); renderer = null; }
         imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
