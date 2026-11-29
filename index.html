@@ -846,8 +846,8 @@
 
     // ===== Supabase কনফিগ (SETUP-GUIDE.md দেখে নিজের মান বসাও) =====
     // SUPABASE_URL ও SUPABASE_ANON_KEY Supabase এর Project Settings > API থেকে পাওয়া যায় (anon key গোপন নয়, এটা পাবলিক থাকার জন্যই)
-    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+   const SUPABASE_URL = 'https://cswpnpswvcemurtyheym.supabase.co';
+   const SUPABASE_ANON_KEY = 'sb_publishable_1_PDJmUdHLu6bTC10tdtDg_k_mGYYcx';
     const SLIDES_BUCKET = 'bike-slides';
     const MIN_UPLOAD_W = 1780;
     const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -2191,110 +2191,301 @@
       updateAcctUI(); closeAcct(); goToIndex(idx);
     }
 
-    async function removeSlide() {
-      if (!sb || !me || !myRecord) return;
-      setMsg('Removing…');
-      await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]);
-      const r = await sb.from('slides').delete().eq('user_id', me.id);
-      if (r.error) { setMsg('Could not remove: ' + r.error.message, 'err'); return; }
-      location.reload();
+    // ===== কমিউনিটি স্লাইড লোড =====
+    async function loadSlides() {
+      try {
+        const { data, error } = await sb.from('bike_slides')
+          .select('*').order('created_at', { ascending: true }).limit(40);
+        if (error) throw error;
+        if (data) for (const rec of data) queueSlide(rec);
+      } catch (e) { console.warn('Community slides skipped:', e.message); }
     }
 
-    // অ্যাকাউন্টের সব বাটন ও লগইন পরিবর্তনের নজরদারি চালু করা
+    // ===== Google লগইন =====
+    async function signIn() {
+      try {
+        await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: location.origin + location.pathname }
+        });
+      } catch (e) { acctMsg.textContent = e.message; acctMsg.className = 'acctMsg err'; }
+    }
+
+    async function signOut() {
+      await sb.auth.signOut();
+      me = null; myRecord = null; updateAccountUI();
+    }
+
+    // ===== অ্যাকাউন্ট UI আপডেট =====
+    function updateAccountUI() {
+      if (me) {
+        acctOut.hidden = true; acctIn.hidden = false;
+        acctTitle.textContent = 'Your slide';
+        const meta = me.user_metadata || {};
+        if (meta.avatar_url) {
+          acctAvatar.src = meta.avatar_url; acctAvatar.hidden = false;
+          acctBtnImg.src = meta.avatar_url; acctBtnImg.hidden = false;
+          acctBtnIcon.style.display = 'none';
+        }
+        acctName.textContent = meta.full_name || me.email;
+        acctEmail.textContent = me.email;
+        if (!acctDisplay.value)
+          acctDisplay.value = cleanText(meta.full_name || (me.email || '').split('@')[0], 20);
+        acctRemove.hidden = !myRecord;
+        if (myRecord) acctBike.value = myRecord.bike || '';
+      } else {
+        acctOut.hidden = false; acctIn.hidden = true;
+        acctTitle.textContent = 'Add your bike to the slides';
+        acctHint.textContent = 'Sign in with Google to add your bike photo (PNG, transparent background, ≥1780px wide).';
+        acctBtnImg.hidden = true; acctBtnIcon.style.display = '';
+      }
+    }
+
+    function openAcct() {
+      updateAccountUI();
+      acctModal.hidden = false;
+      pausedModal = true; clearTimeout(autoplayTimer);
+    }
+    function closeAcct() {
+      acctModal.hidden = true; pausedModal = false;
+      if (settled) scheduleAutoplay(2000);
+    }
+
+    // ===== PNG ট্রান্সপারেন্সি যাচাই =====
+    function checkTransparency(img) {
+      const size = 200;
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0, size, size);
+      const data = ctx.getImageData(0, 0, size, size).data;
+      const corners = [[0,0],[size-1,0],[0,size-1],[size-1,size-1]];
+      for (const [x,y] of corners) {
+        if (data[(y*size+x)*4+3] > 32) return false;
+      }
+      let transparent = 0;
+      for (let i = 3; i < data.length; i += 4) if (data[i] < 32) transparent++;
+      return transparent / (size*size) >= 0.08;
+    }
+
+    // ===== ফাইল সিলেক্ট ও যাচাই =====
+    function handleFileSelect(e) {
+      const f = e.target.files[0]; if (!f) return;
+      acctMsg.textContent = ''; acctMsg.className = 'acctMsg';
+      pendingFile = null; acctUpload.disabled = true;
+
+      if (f.type !== 'image/png') {
+        acctMsg.textContent = 'Only PNG files are allowed.';
+        acctMsg.className = 'acctMsg err'; return;
+      }
+      if (f.size > MAX_UPLOAD_BYTES) {
+        acctMsg.textContent = 'File too large (max 8 MB).';
+        acctMsg.className = 'acctMsg err'; return;
+      }
+      const img = new Image();
+      img.onload = () => {
+        if (img.naturalWidth < MIN_UPLOAD_W) {
+          acctMsg.textContent = 'Image too small (need ' + MIN_UPLOAD_W + 'px+ wide).';
+          acctMsg.className = 'acctMsg err'; return;
+        }
+        if (!checkTransparency(img)) {
+          acctMsg.textContent = 'Background must be removed (transparent PNG).';
+          acctMsg.className = 'acctMsg err'; return;
+        }
+        pendingFile = f;
+        pendingInfo = { w: img.naturalWidth, h: img.naturalHeight };
+        acctPreview.src = URL.createObjectURL(f); acctPreview.hidden = false;
+        acctUpload.disabled = false;
+        acctMsg.textContent = 'Looks good — ready to upload.';
+        acctMsg.className = 'acctMsg ok';
+      };
+      img.onerror = () => {
+        acctMsg.textContent = 'Could not read the image.';
+        acctMsg.className = 'acctMsg err';
+      };
+      img.src = URL.createObjectURL(f);
+    }
+
+    // ===== আপলোড =====
+    async function handleUpload() {
+      if (!pendingFile || !me || !pendingInfo) return;
+      acctUpload.disabled = true;
+      acctMsg.textContent = 'Uploading…'; acctMsg.className = 'acctMsg';
+      try {
+        const name = cleanText(acctDisplay.value, 20) || 'Rider';
+        const bike = cleanText(acctBike.value, 30);
+        const path = me.id + '/' + Date.now() + '.png';
+
+        if (myRecord) {
+          try { await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]); } catch (err) {}
+        }
+
+        const { error: upErr } = await sb.storage.from(SLIDES_BUCKET)
+          .upload(path, pendingFile, { contentType: 'image/png', upsert: false });
+        if (upErr) throw upErr;
+
+        let rec;
+        if (myRecord) {
+          const { data, error } = await sb.from('bike_slides').update({
+            name, bike, image_path: path,
+            width: pendingInfo.w, height: pendingInfo.h,
+            updated_at: new Date().toISOString()
+          }).eq('id', myRecord.id).select().single();
+          if (error) throw error;
+          rec = data;
+        } else {
+          const { data, error } = await sb.from('bike_slides').insert({
+            user_id: me.id, name, bike, image_path: path,
+            width: pendingInfo.w, height: pendingInfo.h
+          }).select().single();
+          if (error) throw error;
+          rec = data;
+        }
+        myRecord = rec;
+        applySlideRecord(rec);
+        acctMsg.textContent = 'Slide added!'; acctMsg.className = 'acctMsg ok';
+        acctRemove.hidden = false;
+        pendingFile = null; pendingInfo = null;
+        acctPreview.hidden = true;
+      } catch (e) {
+        acctMsg.textContent = 'Upload failed: ' + e.message;
+        acctMsg.className = 'acctMsg err';
+        acctUpload.disabled = false;
+      }
+    }
+
+    // ===== স্লাইড রিমুভ =====
+    async function handleRemove() {
+      if (!myRecord || !me) return;
+      acctMsg.textContent = 'Removing…'; acctMsg.className = 'acctMsg';
+      try {
+        await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]);
+        await sb.from('bike_slides').delete().eq('id', myRecord.id);
+        myRecord = null; acctRemove.hidden = true;
+        acctMsg.textContent = 'Slide removed.'; acctMsg.className = 'acctMsg ok';
+      } catch (e) {
+        acctMsg.textContent = 'Failed: ' + e.message; acctMsg.className = 'acctMsg err';
+      }
+    }
+
+    // ===== অ্যাকাউন্ট সেটআপ =====
     function setupAccount() {
-      cameFromAuth = /[#?&](access_token|code)=/.test(location.hash + location.search);
       acctBtn.addEventListener('click', openAcct);
       acctClose.addEventListener('click', closeAcct);
       acctModal.addEventListener('click', e => { if (e.target === acctModal) closeAcct(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
-      acctGoogle.addEventListener('click', signInGoogle);
-      acctFile.addEventListener('change', onPickFile);
-      acctUpload.addEventListener('click', uploadSlide);
-      acctRemove.addEventListener('click', removeSlide);
-      acctSignOut.addEventListener('click', () => { if (sb) sb.auth.signOut(); closeAcct(); });
-
-      const ok = /^https?:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 30 && !!window.supabase;
-      if (!ok) return;
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      sb.auth.onAuthStateChange((event, session) => {
-        me = session ? session.user : null;
-        setTimeout(() => {
-          if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; }
-          updateAcctUI();
-          if (me) loadMyRecord().then(() => { if (cameFromAuth && acctModal.hidden) { cameFromAuth = false; openAcct(); } });
-        }, 0);
-      });
+      acctGoogle.addEventListener('click', signIn);
+      acctSignOut.addEventListener('click', signOut);
+      acctFile.addEventListener('change', handleFileSelect);
+      acctUpload.addEventListener('click', handleUpload);
+      acctRemove.addEventListener('click', handleRemove);
     }
 
-    // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
-    function init() {
-      renderSpecs(0);
-      setWordFallback(); requestLayout();
-      prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
-      dragSurface.addEventListener('pointerdown', onPointerDown); window.addEventListener('pointermove', onPointerMove, { passive: false });
-      window.addEventListener('pointerup', onPointerUp); window.addEventListener('pointercancel', onPointerCancel); dragSurface.addEventListener('lostpointercapture', onLostPointerCapture);
-      document.addEventListener('focusin', () => setTimeout(updateFocusPause, 0)); document.addEventListener('focusout', () => setTimeout(updateFocusPause, 0));
-      document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(autoplayTimer); else if (settled) scheduleAutoplay(2000); });
+    // ===== নিজের রেকর্ড লোড =====
+    async function loadMyRecord() {
+      if (!me) { myRecord = null; return; }
+      try {
+        const { data } = await sb.from('bike_slides').select('*').eq('user_id', me.id).maybeSingle();
+        myRecord = data || null;
+      } catch { myRecord = null; }
+    }
+
+    // ===== Supabase init =====
+    async function initBackend() {
+      if (!SUPABASE_URL.startsWith('http') || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.startsWith('YOUR_')) {
+        console.info('Supabase not configured — community features off.');
+        return;
+      }
+      try {
+        sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data: { session } } = await sb.auth.getSession();
+        me = session ? session.user : null;
+        await loadMyRecord(); updateAccountUI();
+        sb.auth.onAuthStateChange(async (_ev, s) => {
+          me = s ? s.user : null; await loadMyRecord(); updateAccountUI();
+        });
+        await loadSlides();
+      } catch (e) {
+        console.warn('Supabase init failed:', e.message);
+      }
+    }
+
+    // ===== কাছের স্লাইডের টেক্সচার লোড =====
+    function ensureNearTextures() {
+      if (!textures) return;
+      const near = mod(Math.round(pos), COUNT);
+      for (let d = -1; d <= 1; d++) {
+        const i = mod(near + d, COUNT);
+        if (textures[i] === undefined && SLIDES[i] && SLIDES[i].url && !loadingTex.has(i)) loadSlideTexture(i);
+      }
+    }
+    function loadSlideTexture(i) {
+      loadingTex.add(i);
+      const img = new Image(); img.crossOrigin = 'anonymous';
+      img.onload = () => { textures[i] = processCustomBike(img, false); loadingTex.delete(i); };
+      img.onerror = () => { console.warn('Texture load failed:', SLIDES[i].url); loadingTex.delete(i); };
+      img.src = SLIDES[i].url;
+    }
+
+    // ===== Auth URL পরিষ্কার =====
+    function cleanAuthUrl() {
+      if (location.hash.includes('access_token') || location.search.includes('code=')) {
+        cameFromAuth = true; history.replaceState(null, '', location.pathname);
+      }
+    }
+
+    // ===== বুট =====
+    function boot() {
+      layout();
+      window.addEventListener('resize', requestLayout);
+      window.addEventListener('orientationchange', requestLayout);
+
+      prevBtn.addEventListener('click', () => go(-1, true));
+      nextBtn.addEventListener('click', () => go(1, true));
+
+      dragSurface.addEventListener('pointerdown', onPointerDown);
+      dragSurface.addEventListener('pointermove', onPointerMove);
+      dragSurface.addEventListener('pointerup', onPointerUp);
+      dragSurface.addEventListener('pointercancel', onPointerCancel);
+      dragSurface.addEventListener('lostpointercapture', onLostPointerCapture);
 
       searchInput.addEventListener('input', () => runSearch(false));
-      searchInput.addEventListener('keydown', e => {
-        if (e.key === 'Enter') { e.preventDefault(); runSearch(true); searchInput.blur(); }
-      });
+      searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') runSearch(true); });
       searchInput.addEventListener('focus', () => { pausedFocus = true; clearTimeout(autoplayTimer); });
       searchInput.addEventListener('blur', () => { pausedFocus = false; if (settled) scheduleAutoplay(2000); });
 
-      setupStory();
-      setupSpecs();
-      setupAccount();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && settled) scheduleAutoplay(2000); });
+      document.addEventListener('focusin', updateFocusPause);
+      document.addEventListener('focusout', () => setTimeout(updateFocusPause, 0));
 
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const onReducedChange = () => {
-        reduced = mq.matches;
-        if (reduced) { clearTimeout(autoplayTimer); if (move) { pos = move.to; move = null; settled = true; } }
-        else if (settled) scheduleAutoplay(2000);
-      };
-      if (mq.addEventListener) mq.addEventListener('change', onReducedChange); else if (mq.addListener) mq.addListener(onReducedChange);
+      setupStory(); setupSpecs(); setupAccount();
+      renderSpecs(0);
+      requestAnimationFrame(tick);
 
-      bikeCanvas.addEventListener('webglcontextlost', e => { e.preventDefault(); glContextLost = true; clearTimeout(autoplayTimer); });
-      bikeCanvas.addEventListener('webglcontextrestored', () => {
-        glContextLost = false;
-        if (textures) { renderer = createRenderer(textures); firstAutoplayScheduled = false; if (revealed) startFirstAutoplay(); }
+      setWordFallback(); loadFont();
+
+      loadImage(WEBP_URL, false).then(img => {
+        imageReady = true;
+        textures = buildTextures(img);
+        while (textures.length < SLIDES.length) textures.push(undefined);
+        renderer = createRenderer(textures);
+        checkReady();
+      }).catch(err => {
+        console.warn('Bike image failed:', err);
+        imageReady = true; textures = [];
+        while (textures.length < SLIDES.length) textures.push(undefined);
+        renderer = create2DRenderer(textures);
+        checkReady();
       });
 
-      if (window.ResizeObserver) new ResizeObserver(() => requestLayout()).observe(hero);
-      else window.addEventListener('resize', requestLayout);
-
-      loadFont();
-
-      // সব ছবি একসাথে লোড করে টেক্সচার বানানো। কোনো নিজের ছবি না পেলে সেই স্লাইডে প্রথম বাইক দেখায়
-      Promise.all([
-        loadImage(WEBP_URL),
-        loadImage(CUSTOM_BIKE_URL).catch(() => null),
-        loadImage(CUSTOM_MEAD_URL).catch(() => null),
-        loadImage(CUSTOM_HIMAL_URL).catch(() => null),
-        loadImage(CUSTOM_JIHAD_URL).catch(() => null),
-        loadImage(CUSTOM_OMOR_URL).catch(() => null)
-      ])
-      .then(([sheet, customImg, meadImg, himalImg, jihadImg, omorImg]) => {
-        try {
-          textures = buildTextures(sheet);
-          if (customImg) textures[1] = processCustomBike(customImg);
-          if (meadImg) textures[2] = processCustomBike(meadImg);
-          if (himalImg) textures[3] = processCustomBike(himalImg);
-          textures[4] = jihadImg ? processCustomBike(jihadImg, true) : textures[0];
-          textures[5] = omorImg ? processCustomBike(omorImg, true) : textures[0];
-          renderer = createRenderer(textures);
-        } catch (err) { console.error("Texture processing failed", err); renderer = null; }
-        loadCommunity();
-        imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
-      })
-      .catch((err) => { console.error("Image load failed", err); imageReady = true; checkReady(); });
-
-      // অ্যানিমেশন লুপ চালু। ৬ সেকেন্ডের মধ্যে কিছু লোড না হলেও পেজ দেখানো হবে
-      requestAnimationFrame(tick); setTimeout(reveal, 6000);
+      cleanAuthUrl();
+      initBackend();
     }
 
-    init();
+    window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', e => {
+      reduced = e.matches; if (!reduced) scheduleAutoplay(2000);
+    });
+
+    boot();
   })();
   </script>
 </body>
