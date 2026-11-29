@@ -8,6 +8,8 @@
   <link rel="icon" href="data:,">
   <script>document.documentElement.classList.add('js');</script>
   <link rel="preconnect" href="https://images.higgs.ai" crossorigin>
+  <!-- Google লগইন, ডাটাবেস ও ছবি স্টোরেজের জন্য Supabase লাইব্রেরি -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <link rel="preload" href="https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ফাইলের গঠন: ১) <style> = ডিজাইন (CSS)  ২) <body> = পেজের কাঠামো (HTML)  ৩) <script> = সব কাজকর্ম (JavaScript) -->
   <style>
@@ -78,6 +80,7 @@
     .js .hero.pending .arrow,
     .js .hero.pending .searchBox,
     .js .hero.pending .storyBtn,
+    .js .hero.pending .acctBtn,
     .js .hero.pending .specPanel{
       opacity:0;
     }
@@ -187,14 +190,14 @@
     .searchBox{
       position:absolute;
       z-index:6;
-      right:calc(var(--u) * 40);
+      right:calc(var(--u) * 40 + 44px);
       top:calc(var(--u) * 16);
-      width:min(240px,calc(100% - 190px));
+      width:min(240px,calc(100% - 232px));
     }
-    .hero.short .searchBox{right:14px;top:9px}
-    .hero.tall .searchBox{right:16px;top:12px;width:min(240px,calc(100% - 175px))}
-    .hero.tall.narrow .searchBox{right:10px;width:calc(100% - 140px)}
-    .hero.tall.tablet .searchBox{right:24px;top:19px;width:min(280px,calc(100% - 260px))}
+    .hero.short .searchBox{right:58px;top:9px}
+    .hero.tall .searchBox{right:58px;top:12px;width:min(240px,calc(100% - 215px))}
+    .hero.tall.narrow .searchBox{right:52px;width:calc(100% - 180px)}
+    .hero.tall.tablet .searchBox{right:72px;top:19px;width:min(280px,calc(100% - 310px))}
     /* সার্চ ইনপুটের চেহারা; নাম না মিললে .nomatch দিয়ে কাঁপে */
     .searchBox input{
       width:100%;
@@ -242,7 +245,8 @@
     }
     /* স্টোরি শেয়ারের পপআপ: ঝাপসা কালো ব্যাকগ্রাউন্ড + সাদা কার্ড (প্রিভিউ, হিন্ট, বাটন) */
     .storyModal,
-    .specModal{
+    .specModal,
+    .acctModal{
       position:fixed;
       inset:0;
       z-index:50;
@@ -254,7 +258,8 @@
       -webkit-backdrop-filter:blur(6px);
     }
     .storyModal[hidden],
-    .specModal[hidden]{display:none}
+    .specModal[hidden],
+    .acctModal[hidden]{display:none}
     .storyCard{
       position:relative;
       width:min(100%,360px);
@@ -351,6 +356,75 @@
       line-height:1.45;
       color:#6a6f78;
     }
+    /* অ্যাকাউন্ট বাটন (উপরে ডানে): লগইন করলে Google প্রোফাইল ছবি দেখায় */
+    .acctBtn{
+      position:absolute;
+      z-index:6;
+      right:calc(var(--u) * 40);
+      top:calc(var(--u) * 16);
+      width:32px;
+      height:32px;
+      display:grid;
+      place-items:center;
+      border-radius:50%;
+      background:#fff;
+      color:#1d222b;
+      overflow:hidden;
+      box-shadow:0 2px 10px rgba(0,0,0,.12);
+    }
+    .acctBtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+    .acctBtn img{width:100%;height:100%;object-fit:cover}
+    .acctBtn img[hidden]{display:none}
+    .hero.short .acctBtn{right:14px;top:9px}
+    .hero.tall .acctBtn{right:16px;top:12px}
+    .hero.tall.narrow .acctBtn{right:10px}
+    .hero.tall.tablet .acctBtn{right:24px;top:19px;width:38px;height:38px}
+    /* অ্যাকাউন্ট পপআপের ভেতরের ফর্ম, ছবির প্রিভিউ ও মেসেজ */
+    .acctUser{display:flex;align-items:center;gap:10px}
+    .acctUser img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e6e6e6}
+    .acctUser img[hidden]{display:none}
+    .acctUser b{display:block;font-size:14px;font-weight:560}
+    .acctUser span{font-size:12px;color:#6a6f78}
+    .acctForm{display:grid;gap:10px}
+    .acctField{display:grid;gap:4px;font-size:12px;color:#4b4f57}
+    .acctField input{
+      height:38px;
+      padding:0 12px;
+      border:0;
+      border-radius:12px;
+      background:#fff;
+      box-shadow:inset 0 0 0 1px rgba(29,34,43,.12);
+      color:#1d222b;
+      font:inherit;
+      font-size:14px;
+      outline:none;
+    }
+    .acctField input:focus{box-shadow:inset 0 0 0 2px var(--accent,#ee2a7b)}
+    .acctDrop{
+      display:block;
+      padding:12px;
+      border:1.5px dashed rgba(29,34,43,.25);
+      border-radius:14px;
+      font-size:13px;
+      text-align:center;
+      color:#4b4f57;
+      cursor:pointer;
+    }
+    .acctPreview{
+      align-self:center;
+      justify-self:center;
+      max-width:100%;
+      max-height:150px;
+      border-radius:12px;
+      background:repeating-conic-gradient(#e6e6ea 0 25%,#f6f6f8 0 50%) 0 0/16px 16px;
+    }
+    .acctPreview[hidden]{display:none}
+    .acctRules{font-size:11.5px;line-height:1.45;color:#6a6f78}
+    .acctMsg{min-height:1.2em;font-size:12.5px;line-height:1.4;text-align:center;color:#4b4f57}
+    .acctMsg.err{color:#c0262d}
+    .acctMsg.ok{color:#1f7a4a}
+    .gBtn{display:flex;align-items:center;justify-content:center;gap:10px}
+    .storyActions button:disabled{opacity:.45;cursor:default}
     .arrow{
       position:absolute;
       z-index:5;
@@ -665,6 +739,12 @@
       <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
     </div>
 
+    <!-- অ্যাকাউন্ট বাটন: Google দিয়ে লগইন / নিজের স্লাইড আপলোড -->
+    <button class="acctBtn" id="acctBtn" type="button" aria-label="Account">
+      <svg id="acctBtnIcon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="7" r="3.3"/><path d="M3.5 17c.6-3.2 3.2-5 6.5-5s5.9 1.8 6.5 5"/></svg>
+      <img id="acctBtnImg" alt="" referrerpolicy="no-referrer" hidden>
+    </button>
+
     <!-- আগের স্লাইডে যাওয়ার তীর -->
     <button class="arrow prev" id="prevBtn" type="button" aria-label="Previous colour">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M15 8H1.6M7 2.4 1.4 8 7 13.6"/></svg>
@@ -692,6 +772,48 @@
     <!-- স্ক্রিন রিডারের জন্য: স্লাইড বদলালে নাম ঘোষণা করে (দেখা যায় না) -->
     <p class="sr-only" id="live" aria-live="polite"></p>
   </main>
+
+  <!-- অ্যাকাউন্ট পপআপ: লগআউট অবস্থায় "Continue with Google", লগইন করলে নাম/বাইক/PNG আপলোড ফর্ম -->
+  <div class="acctModal" id="acctModal" role="dialog" aria-modal="true" aria-label="Account" hidden>
+    <div class="storyCard">
+      <button class="storyClose" id="acctClose" type="button" aria-label="Close">×</button>
+      <h3 class="sheetTitle" id="acctTitle">Add your bike to the slides</h3>
+
+      <div id="acctOut">
+        <p class="storyHint" id="acctHint"></p>
+        <div class="storyActions">
+          <button class="primary gBtn" id="acctGoogle" type="button">
+            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30 37 24 37a13 13 0 0 1 0-26c3.4 0 6.4 1.3 8.7 3.4l6-6A21.5 21.5 0 0 0 24 2a22 22 0 1 0 0 44c11.4 0 21-8 21-22 0-1.3-.2-2.700-.5-4z"/></svg>
+            <span>Continue with Google</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="acctForm" id="acctIn" hidden>
+        <div class="acctUser">
+          <img id="acctAvatar" alt="" referrerpolicy="no-referrer" hidden>
+          <div><b id="acctName"></b><span id="acctEmail"></span></div>
+        </div>
+        <label class="acctField">Name shown on your slide
+          <input id="acctDisplay" type="text" maxlength="20" autocomplete="off">
+        </label>
+        <label class="acctField">Bike model (optional)
+          <input id="acctBike" type="text" maxlength="30" autocomplete="off">
+        </label>
+        <label class="acctDrop" id="acctDrop">Choose your PNG photo
+          <input id="acctFile" type="file" accept="image/png" hidden>
+        </label>
+        <img class="acctPreview" id="acctPreview" alt="Preview" hidden>
+        <p class="acctRules">PNG only · background must be removed (transparent) · at least 1780 px wide · max 8 MB</p>
+        <p class="acctMsg" id="acctMsg"></p>
+        <div class="storyActions">
+          <button class="primary" id="acctUpload" type="button" disabled>Upload &amp; add slide</button>
+          <button id="acctRemove" type="button" hidden>Remove my slide</button>
+          <button id="acctSignOut" type="button">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- "View Full Specs" চাপলে খোলা পূর্ণ স্পেক শিট (বর্তমান বাইকের সব তথ্য) -->
   <div class="specModal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
@@ -722,6 +844,16 @@
   (() => {
     'use strict';
 
+    // ===== Supabase কনফিগ (SETUP-GUIDE.md দেখে নিজের মান বসাও) =====
+    // SUPABASE_URL ও SUPABASE_ANON_KEY Supabase এর Project Settings > API থেকে পাওয়া যায় (anon key গোপন নয়, এটা পাবলিক থাকার জন্যই)
+    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
+    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    const SLIDES_BUCKET = 'bike-slides';
+    const MIN_UPLOAD_W = 1780;
+    const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
+    const BUILTIN = 6;
+    const USER_COLORS = ['#7a3b1d', '#1f6f5c', '#6b2d8c', '#8a2f3d', '#205a8a', '#4d5a16', '#8a5a12', '#2f4f6f'];
+
     // মূল ছবি: একটি বড় ছবিতে ৪টি বাইক (Magenta, Sapphire, Copper, Violet)। WEBP না খুললে PNG ব্যবহার হয়
     const WEBP_URL = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png&w=3840&q=85';
     const PNG_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png';
@@ -731,7 +863,7 @@
     const CUSTOM_OMOR_URL = 'omor.png';
     const CUSTOM_JIHAD_URL = 'jihad.png';
     // মোট স্লাইড সংখ্যা। নতুন বাইক যোগ করলে এটা বাড়াতে হবে
-    const COUNT = 6;
+    let COUNT = 6;
     // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় দেখাবে (index অনুযায়ী)। বাড়ালে বড় হবে
     const TEX_SCALE = [1, 1.5, 1.5, 1.5, 1.5, 1.5];
     // মোবাইলে বাইকের জন্য কতটা উচ্চতা বরাদ্দ হবে (TEX_SCALE এর সাথে মিলিয়ে রাখো)
@@ -839,6 +971,7 @@
       jihadHtml = '<g id="wordJihad" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Jihad</text></g>';
       omorHtml = '<g id="wordOmor" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Omor</text></g>';
       wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
+      rebuildWords();
     }
 
     // ফন্ট লোড হলে "RIDE OUT" অক্ষরগুলো ডিজাইনের মাপে বসানো এবং Taswaf/Mead/Himal/Jihad/Omor লেখা তৈরি করা
@@ -901,6 +1034,7 @@
         '</g>';
 
       wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
+      rebuildWords();
     }
 
     // Albert Sans ফন্ট লোড হওয়া পর্যন্ত অপেক্ষা
@@ -1077,6 +1211,7 @@
     // অ্যানিমেশন শেষ হলে: অপেক্ষায় থাকা ক্লিক চালানো বা অটোপ্লে আবার শুরু
     function onSettled() {
       settled = true;
+      flushPending();
       if (queuedDir) { const d = queuedDir; queuedDir = 0; startMove(Math.round(pos) + d, { manual: true }); }
       else scheduleAutoplay(2000);
     }
@@ -1148,43 +1283,15 @@
       }
 
       // বড় লেখা বদলানো: যে স্লাইড কাছে আসে তার লেখা ফুটে ওঠে, বাকিগুলো মিলিয়ে যায়
-      const elRideOut = document.getElementById('wordRideOut');
-      const elTaswaf = document.getElementById('wordTaswaf');
-      const elMead = document.getElementById('wordMead');
-      const elHimal = document.getElementById('wordHimal');
-      const elJihad = document.getElementById('wordJihad');
-      const elOmor = document.getElementById('wordOmor');
-
-      if (elRideOut && elTaswaf && elMead && elHimal && elJihad && elOmor) {
-        const localPos = mod(pos, COUNT);
-
-        let diffTaswaf = Math.abs(localPos - 1);
-        diffTaswaf = Math.min(diffTaswaf, COUNT - diffTaswaf);
-        const taswafOpacity = Math.max(0, 1 - diffTaswaf);
-
-        let diffMead = Math.abs(localPos - 2);
-        diffMead = Math.min(diffMead, COUNT - diffMead);
-        const meadOpacity = Math.max(0, 1 - diffMead);
-
-        let diffHimal = Math.abs(localPos - 3);
-        diffHimal = Math.min(diffHimal, COUNT - diffHimal);
-        const himalOpacity = Math.max(0, 1 - diffHimal);
-
-        let diffJihad = Math.abs(localPos - 4);
-        diffJihad = Math.min(diffJihad, COUNT - diffJihad);
-        const jihadOpacity = Math.max(0, 1 - diffJihad);
-
-        let diffOmor = Math.abs(localPos - 5);
-        diffOmor = Math.min(diffOmor, COUNT - diffOmor);
-        const omorOpacity = Math.max(0, 1 - diffOmor);
-
-        elTaswaf.style.opacity = taswafOpacity;
-        elMead.style.opacity = meadOpacity;
-        elHimal.style.opacity = himalOpacity;
-        elJihad.style.opacity = jihadOpacity;
-        elOmor.style.opacity = omorOpacity;
-        elRideOut.style.opacity = Math.max(0, 1 - taswafOpacity - meadOpacity - himalOpacity - jihadOpacity - omorOpacity);
+      if (wordEls.length === COUNT) {
+        const lp = mod(pos, COUNT);
+        for (let i = 0; i < COUNT; i++) {
+          const el = wordEls[i]; if (!el) continue;
+          let d = Math.abs(lp - i); d = Math.min(d, COUNT - d);
+          el.style.opacity = Math.max(0, 1 - d);
+        }
       }
+      if ((frameN++ & 7) === 0) ensureNearTextures();
 
       drawBackground();
       renderSpecIfChanged();
@@ -1424,7 +1531,7 @@
         const o = i - p; const t = Math.min(1, Math.abs(o));
         const s = 1 + (SIDE_SCALE - 1) * t;
         const cx = bikeCenterX + o * step; const q0 = bikeWidth * s / 1780;
-        const tx = mod(i, COUNT); const contentW = (textures && textures[tx] && textures[tx].contentW) || 1780;
+        const tx = mod(i, COUNT); if (!textures || !textures[tx]) continue; const contentW = textures[tx].contentW || 1780;
         const f = layout.tall ? Math.min(TEX_SCALE[tx], (0.94 * W) / (contentW * q0)) : 1; const q = q0 * f;
         const left = cx - 1024 * q; const top = (bikeCenterY + 469.5 * q0) - 960 * q;
         const w = 2048 * q; const h = 1024 * q; const sigma = SIDE_BLUR * (bikeWidth / 762) * t;
@@ -1498,7 +1605,7 @@
         gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
         const anisoExt = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
-        const glTextures = canvases.map(canvas => {
+        const uploadTex = canvas => {
           const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
           gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
@@ -1510,16 +1617,28 @@
           gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
           if (anisoExt) { const max = gl.getParameter(anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT); gl.texParameterf(gl.TEXTURE_2D, anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, max)); }
           return tex;
-        });
+        };
+        const glTextures = [], glSrc = [];
+        const syncTextures = () => {
+          for (let i = 0; i < canvases.length; i++) {
+            const cv = canvases[i];
+            if (glSrc[i] === cv) continue;
+            if (glTextures[i]) gl.deleteTexture(glTextures[i]);
+            glTextures[i] = cv ? uploadTex(cv) : null; glSrc[i] = cv;
+          }
+        };
+        syncTextures();
 
         return {
           resize() {},
           draw(p, layout) {
+            syncTextures();
             gl.viewport(0, 0, bikeCanvas.width, bikeCanvas.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
             const items = getQuads(p, layout); if (!items.length) return;
             gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.enableVertexAttribArray(aPos); gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
             for (const it of items) {
+              if (!glTextures[it.tex]) continue;
               const sigma = it.sigma; let pad = 0, uvL = 0, uvT = 0, uvR = 1, uvB = 1, blur = 0, sx = 0, sy = 0, bias = -0.35;
               if (sigma > 0.06) {
                 pad = 2.2 * sigma; uvL = -pad / it.w; uvT = -pad / it.h; uvR = 1 + pad / it.w; uvB = 1 + pad / it.h;
@@ -1536,10 +1655,10 @@
     }
 
     // ছবি লোড করা; নিজের ছবি না পেলে সমস্যা না করে বাদ দেয়
-    function loadImage(url) {
+    function loadImage(url, custom) {
       return new Promise((resolve, reject) => {
         const img = new Image(); img.crossOrigin = 'anonymous';
-        let triedPng = false; let isCustom = (url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL || url === CUSTOM_JIHAD_URL || url === CUSTOM_OMOR_URL);
+        let triedPng = false; let isCustom = (custom || url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL || url === CUSTOM_JIHAD_URL || url === CUSTOM_OMOR_URL);
         img.onload = () => resolve(img);
         img.onerror = () => {
           if (!isCustom && !triedPng) { triedPng = true; img.src = PNG_URL; }
@@ -1556,7 +1675,7 @@
     function reveal() {
       if (revealed) return; revealed = true; hero.classList.remove('pending');
       if (!reduced) {
-        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [prevBtn, 150], [nextBtn, 150], [storyBtn, 150], [specPanel, 150]];
+        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [document.querySelector('.acctBtn'), 120], [prevBtn, 150], [nextBtn, 150], [storyBtn, 150], [specPanel, 150]];
         for (const [el, delay] of items) {
           if (!el) continue;
           el.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 850, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
@@ -1654,7 +1773,7 @@
 
     // Add Story চাপলে: অটোপ্লে থামিয়ে স্টোরি ছবি বানানো ও প্রিভিউ দেখানো
     async function openStory() {
-      if (!textures || !storyModal.hidden) return;
+      if (!textures || !textures[mod(Math.round(pos), COUNT)] || !storyModal.hidden) return;
       storyIdx = mod(Math.round(pos), COUNT);
       pausedModal = true; clearTimeout(autoplayTimer);
       storyBlob = null; storyPreview.removeAttribute('src');
@@ -1768,7 +1887,7 @@
       specTitle.textContent = b.model;
       specList.innerHTML = b.specs.map(r => {
         const ic = ICONS[r[0]];
-        return '<li class="specItem"><svg class="specIcon" viewBox="' + ic[0] + '" aria-hidden="true">' + ic[1] + '</svg><div class="specText"><dl><dt class="specLabel">' + r[1] + '</dt><dd class="specValue">' + r[2] + '</dd></dl></div></li>';
+        return '<li class="specItem"><svg class="specIcon" viewBox="' + ic[0] + '" aria-hidden="true">' + ic[1] + '</svg><div class="specText"><dl><dt class="specLabel">' + esc(r[1]) + '</dt><dd class="specValue">' + esc(r[2]) + '</dd></dl></div></li>';
       }).join('');
       const ac = colorForAmount(hexToRgb(SLIDES[idx].color), 0.12);
       document.documentElement.style.setProperty('--accent', 'rgb(' + ac.join(',') + ')');
@@ -1786,7 +1905,7 @@
     function fillSheet(idx) {
       const b = BIKES[idx];
       sheetTag.textContent = b.tag; sheetTitle.textContent = b.model;
-      sheetGrid.innerHTML = b.more.map(r => '<div class="sheetRow"><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('');
+      sheetGrid.innerHTML = b.more.map(r => '<div class="sheetRow"><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>').join('');
       sheetNote.textContent = b.note;
     }
 
@@ -1813,6 +1932,300 @@
       return (b.story || []).map(k => [b.specs[k][2], b.specs[k][1]]);
     }
 
+    // ===== অ্যাকাউন্ট ও কমিউনিটি স্লাইড =====
+    // ব্যবহারকারী Google দিয়ে লগইন করে PNG আপলোড করলে সেটা সবার জন্য নতুন স্লাইড হয়ে যায়
+    let sb = null, me = null, myRecord = null, pendingFile = null, pendingInfo = null, cameFromAuth = false;
+    const pendingSlides = [];
+    const loadingTex = new Set();
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const BUILTIN_WORD_IDS = ['wordRideOut', 'wordTaswaf', 'wordMead', 'wordHimal', 'wordJihad', 'wordOmor'];
+    let wordEls = [];
+    let frameN = 0;
+
+    const acctBtn = document.getElementById('acctBtn');
+    const acctBtnImg = document.getElementById('acctBtnImg');
+    const acctBtnIcon = document.getElementById('acctBtnIcon');
+    const acctModal = document.getElementById('acctModal');
+    const acctOut = document.getElementById('acctOut');
+    const acctIn = document.getElementById('acctIn');
+    const acctTitle = document.getElementById('acctTitle');
+    const acctHint = document.getElementById('acctHint');
+    const acctGoogle = document.getElementById('acctGoogle');
+    const acctAvatar = document.getElementById('acctAvatar');
+    const acctName = document.getElementById('acctName');
+    const acctEmail = document.getElementById('acctEmail');
+    const acctDisplay = document.getElementById('acctDisplay');
+    const acctBike = document.getElementById('acctBike');
+    const acctFile = document.getElementById('acctFile');
+    const acctPreview = document.getElementById('acctPreview');
+    const acctMsg = document.getElementById('acctMsg');
+    const acctUpload = document.getElementById('acctUpload');
+    const acctRemove = document.getElementById('acctRemove');
+    const acctSignOut = document.getElementById('acctSignOut');
+    const acctClose = document.getElementById('acctClose');
+
+    // লেখা সুরক্ষিত করা: HTML এ বসানোর আগে বিশেষ চিহ্ন এড়ানো, আর ব্যবহারকারীর নাম ছোট ও পরিষ্কার রাখা
+    function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function cleanText(t, n) { return String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+
+    // বড় লেখার SVG: কমিউনিটি স্লাইডের নাম বসানো (লম্বা নাম হলে ফন্ট ছোট করে ফিট করা)
+    function wordFontSize(name) {
+      const c = document.createElement('canvas').getContext('2d');
+      c.font = '450 283px "Albert Sans", Arial, sans-serif';
+      const w = c.measureText(name).width || 1;
+      return Math.min(283, 283 * 1250 / w);
+    }
+
+    function addWordGroup(i, name) {
+      const old = document.getElementById('wordU' + i); if (old) old.remove();
+      const g = document.createElementNS(SVG_NS, 'g'); g.setAttribute('id', 'wordU' + i); g.style.opacity = '0';
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('x', '678.5'); t.setAttribute('y', '198.5'); t.setAttribute('font-size', wordFontSize(name));
+      t.setAttribute('font-family', 'Albert Sans, Arial, sans-serif'); t.setAttribute('font-weight', '450');
+      t.setAttribute('fill', '#fff'); t.setAttribute('text-anchor', 'middle');
+      t.textContent = name; g.appendChild(t); wordSvg.appendChild(g); wordEls[i] = g;
+    }
+
+    // লেখার SVG নতুন করে সাজালে (ফন্ট লোডের পর) সব স্লাইডের লেখার গ্রুপ আবার তালিকাভুক্ত করা
+    function rebuildWords() {
+      wordEls = BUILTIN_WORD_IDS.map(id => document.getElementById(id));
+      for (let i = BUILTIN; i < SLIDES.length; i++) addWordGroup(i, SLIDES[i].name);
+    }
+
+    // ব্যবহারকারীর বাইকের জন্য স্পেক প্যানেলের তথ্য (নাম, বাইক, আকার ইত্যাদি)
+    function userBike(name, bike, rec) {
+      const added = rec.created_at ? new Date(rec.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+      const res = (rec.width && rec.height) ? rec.width + ' × ' + rec.height : '—';
+      return {
+        model: bike || (name + '’s bike'), tag: 'Community rider · ' + name,
+        specs: [['seat', 'Rider', name], ['engine', 'Bike', bike || '—'], ['bolt', 'Source', 'Community'], ['gauge', 'Resolution', res], ['pin', 'Added', added], ['weight', 'Format', 'PNG']],
+        story: [],
+        more: [['Rider', name], ['Bike', bike || 'Not specified'], ['Added', added], ['Image', res + ' px PNG'], ['Source', 'Uploaded by a HalvenMotos visitor']],
+        note: 'The photo and details were added by the rider. HalvenMotos does not verify them.'
+      };
+    }
+
+    function slideUrl(rec) {
+      return sb.storage.from(SLIDES_BUCKET).getPublicUrl(rec.image_path).data.publicUrl + '?v=' + encodeURIComponent(rec.updated_at || rec.created_at || '');
+    }
+
+    // একটি ডাটাবেস রেকর্ড থেকে স্লাইড যোগ করা (আগে থেকে থাকলে সেটাই আপডেট)। স্লাইডের index ফেরত দেয়
+    function applySlideRecord(rec) {
+      const name = cleanText(rec.name, 20) || 'Rider', bike = cleanText(rec.bike, 30), url = slideUrl(rec);
+      const keys = [name.toLowerCase()].concat(name.toLowerCase().split(' '), bike ? [bike.toLowerCase()] : []).filter(Boolean);
+      const idx = SLIDES.findIndex(x => x.userId === rec.user_id);
+      if (idx >= 0) {
+        SLIDES[idx].name = name; SLIDES[idx].url = url; textures[idx] = undefined; loadingTex.delete(idx);
+        BIKES[idx] = userBike(name, bike, rec); STORY_WORDS[idx] = name; SEARCH_KEYS[idx] = keys;
+        addWordGroup(idx, name);
+        if (shownSpec === idx) renderSpecs(idx);
+        return idx;
+      }
+      const i = SLIDES.length;
+      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url });
+      COUNT = SLIDES.length;
+      TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
+      addWordGroup(i, name);
+      return i;
+    }
+
+    // স্লাইড চলাকালীন নতুন স্লাইড যোগ করলে গোলমাল হয়, তাই থামা পর্যন্ত অপেক্ষায় রাখা
+    function queueSlide(rec) {
+      if (move || dragState.active) pendingSlides.push(rec); else applySlideRecord(rec);
+    }
+
+    function flushPending() {
+      while (pendingSlides.length) applySlideRecord(pendingSlides.shift());
+    }
+
+    // সবার আপলোড করা স্লাইড ডাটাবেস থেকে আনা (সর্বশেষ ৪০টি)
+    async function loadCommunity() {
+      if (!sb) return;
+      try {
+        const { data, error } = await sb.from('slides').select('user_id,name,bike,image_path,width,height,created_at,updated_at').order('created_at', { ascending: false }).limit(40);
+        if (error || !data) return;
+        data.slice().reverse().forEach(queueSlide);
+      } catch (err) { console.error('Community slides failed', err); }
+    }
+
+    // মেমরি বাঁচাতে: কমিউনিটি স্লাইডের ছবি শুধু কাছের (±২) স্লাইডের জন্য লোড হয়, দূরেরগুলো মুছে ফেলা হয়
+    function ensureNearTextures() {
+      if (!textures || COUNT <= BUILTIN) return;
+      const c = mod(Math.round(pos), COUNT);
+      for (let i = BUILTIN; i < COUNT; i++) {
+        let d = Math.abs(i - c); d = Math.min(d, COUNT - d);
+        if (d <= 2) { if (!textures[i] && !loadingTex.has(i) && performance.now() > (SLIDES[i].retryAt || 0)) loadUserTexture(i); }
+        else if (d > 4 && textures[i]) textures[i] = undefined;
+      }
+    }
+
+    function loadUserTexture(i) {
+      const url = SLIDES[i].url; loadingTex.add(i);
+      loadImage(url, true)
+        .then(img => { if (SLIDES[i] && SLIDES[i].url === url) textures[i] = processCustomBike(img, true); })
+        .catch(() => { if (SLIDES[i]) SLIDES[i].retryAt = performance.now() + 10000; })
+        .then(() => loadingTex.delete(i));
+    }
+
+    // ===== লগইন অবস্থা ও পপআপ =====
+    function setMsg(t, kind) { acctMsg.textContent = t || ''; acctMsg.className = 'acctMsg' + (kind ? ' ' + kind : ''); }
+
+    function googleFirstName() {
+      const m = (me && me.user_metadata) || {};
+      return cleanText(m.full_name || m.name || '', 20);
+    }
+
+    function updateAcctUI() {
+      const m = (me && me.user_metadata) || {};
+      const av = m.avatar_url || m.picture || '';
+      acctBtnImg.hidden = !(me && av);
+      if (me && av) acctBtnImg.src = av;
+      acctBtnIcon.style.display = (me && av) ? 'none' : '';
+      acctOut.hidden = !!me; acctIn.hidden = !me;
+      acctTitle.textContent = me ? (myRecord ? 'Your slide is live' : 'Add your bike photo') : 'Add your bike to the slides';
+      if (!me) return;
+      acctAvatar.hidden = !av; if (av) acctAvatar.src = av;
+      acctName.textContent = m.full_name || m.name || 'Rider'; acctEmail.textContent = me.email || '';
+      if (!acctDisplay.value) acctDisplay.value = (myRecord && myRecord.name) || googleFirstName();
+      if (myRecord && !acctBike.value) acctBike.value = myRecord.bike || '';
+      acctUpload.textContent = myRecord ? 'Replace my slide' : 'Upload & add slide';
+      acctRemove.hidden = !myRecord;
+    }
+
+    async function loadMyRecord() {
+      if (!sb || !me) return;
+      const { data } = await sb.from('slides').select('*').eq('user_id', me.id).maybeSingle();
+      myRecord = data || null; updateAcctUI();
+    }
+
+    function openAcct() {
+      acctModal.hidden = false; pausedModal = true; clearTimeout(autoplayTimer);
+      if (!sb) {
+        acctOut.hidden = false; acctIn.hidden = true; acctGoogle.hidden = true;
+        acctTitle.textContent = 'Accounts';
+        acctHint.textContent = 'The account system is not set up yet. Add your Supabase keys in index.html (see SETUP-GUIDE.md).';
+      } else {
+        acctGoogle.hidden = false;
+        acctHint.textContent = 'Sign in with Google to add your own bike photo as a slide on this site.';
+        updateAcctUI();
+      }
+    }
+
+    function closeAcct() {
+      acctModal.hidden = true; pausedModal = false;
+      if (settled) scheduleAutoplay(2000);
+    }
+
+    function signInGoogle() {
+      if (!sb) return;
+      sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+    }
+
+    // ===== ছবি যাচাই: PNG ফাইল, ৮ MB এর মধ্যে, কমপক্ষে ১৭৮০px চওড়া, ব্যাকগ্রাউন্ড স্বচ্ছ (transparent) =====
+    async function validatePng(file) {
+      if (!file) return { ok: false, msg: 'Choose a PNG file first.' };
+      if (file.size > MAX_UPLOAD_BYTES) return { ok: false, msg: 'The file is too large. Maximum size is 8 MB.' };
+      const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
+      if (file.type !== 'image/png' || !sig.every((b, i) => head[i] === b)) return { ok: false, msg: 'Only real PNG files are accepted (not JPG, WebP or screenshots saved as another format).' };
+
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }); }
+      catch (err) { URL.revokeObjectURL(url); return { ok: false, msg: 'This image could not be read.' }; }
+
+      const w = img.naturalWidth, h = img.naturalHeight;
+      if (w < MIN_UPLOAD_W) { URL.revokeObjectURL(url); return { ok: false, msg: 'The image is ' + w + ' px wide. At least ' + MIN_UPLOAD_W + ' px width is required.' }; }
+
+      const k = Math.min(1, 480 / w), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+      const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, cw, ch);
+      const d = cx.getImageData(0, 0, cw, ch).data;
+      let clear = 0, solid = 0;
+      for (let i = 3; i < d.length; i += 4) { if (d[i] < 16) clear++; else if (d[i] > 240) solid++; }
+      const total = cw * ch;
+      const bx = Math.max(2, Math.round(cw * 0.08)), by = Math.max(2, Math.round(ch * 0.08));
+      const corner = (x0, y0) => {
+        let t = 0;
+        for (let y = y0; y < y0 + by; y++) for (let x = x0; x < x0 + bx; x++) if (d[(y * cw + x) * 4 + 3] < 16) t++;
+        return t / (bx * by);
+      };
+      const clearCorners = [corner(0, 0), corner(cw - bx, 0), corner(0, ch - by), corner(cw - bx, ch - by)].filter(v => v >= 0.9).length;
+      if (clear / total < 0.08 || clearCorners < 3) { URL.revokeObjectURL(url); return { ok: false, msg: 'Background not removed. Upload a PNG with a transparent background (remove the background first).' }; }
+      if (solid / total < 0.02) { URL.revokeObjectURL(url); return { ok: false, msg: 'The image looks empty. Make sure your bike is visible.' }; }
+      return { ok: true, url, img, w, h };
+    }
+
+    async function onPickFile() {
+      if (pendingInfo && pendingInfo.url) URL.revokeObjectURL(pendingInfo.url);
+      pendingFile = null; pendingInfo = null; acctUpload.disabled = true; acctPreview.hidden = true;
+      const f = acctFile.files && acctFile.files[0];
+      if (!f) { setMsg(''); return; }
+      setMsg('Checking your image…');
+      let r; try { r = await validatePng(f); } catch (err) { r = { ok: false, msg: 'This image could not be checked.' }; }
+      if (!r.ok) { setMsg(r.msg, 'err'); acctFile.value = ''; return; }
+      pendingFile = f; pendingInfo = r; acctPreview.src = r.url; acctPreview.hidden = false;
+      acctUpload.disabled = false; setMsg('Looks good: ' + r.w + ' × ' + r.h + ' px with a transparent background.', 'ok');
+    }
+
+    // ===== আপলোড, বদল ও মুছে ফেলা =====
+    async function uploadSlide() {
+      if (!sb || !me || !pendingFile || !pendingInfo) return;
+      acctUpload.disabled = true; setMsg('Uploading…');
+      const path = me.id + '/bike.png';
+      const up = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { upsert: true, contentType: 'image/png', cacheControl: '3600' });
+      if (up.error) { setMsg('Upload failed: ' + up.error.message, 'err'); acctUpload.disabled = false; return; }
+      const row = {
+        user_id: me.id,
+        name: cleanText(acctDisplay.value, 20) || googleFirstName() || 'Rider',
+        bike: cleanText(acctBike.value, 30) || null,
+        image_path: path, width: pendingInfo.w, height: pendingInfo.h, updated_at: new Date().toISOString()
+      };
+      const res = await sb.from('slides').upsert(row, { onConflict: 'user_id' }).select().single();
+      if (res.error) { setMsg('Could not save your slide: ' + res.error.message, 'err'); acctUpload.disabled = false; return; }
+      myRecord = res.data;
+      if (move) { pos = move.to; move = null; settled = true; }
+      const idx = applySlideRecord(myRecord);
+      textures[idx] = processCustomBike(pendingInfo.img, true);
+      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; setMsg('');
+      updateAcctUI(); closeAcct(); goToIndex(idx);
+    }
+
+    async function removeSlide() {
+      if (!sb || !me || !myRecord) return;
+      setMsg('Removing…');
+      await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]);
+      const r = await sb.from('slides').delete().eq('user_id', me.id);
+      if (r.error) { setMsg('Could not remove: ' + r.error.message, 'err'); return; }
+      location.reload();
+    }
+
+    // অ্যাকাউন্টের সব বাটন ও লগইন পরিবর্তনের নজরদারি চালু করা
+    function setupAccount() {
+      cameFromAuth = /[#?&](access_token|code)=/.test(location.hash + location.search);
+      acctBtn.addEventListener('click', openAcct);
+      acctClose.addEventListener('click', closeAcct);
+      acctModal.addEventListener('click', e => { if (e.target === acctModal) closeAcct(); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
+      acctGoogle.addEventListener('click', signInGoogle);
+      acctFile.addEventListener('change', onPickFile);
+      acctUpload.addEventListener('click', uploadSlide);
+      acctRemove.addEventListener('click', removeSlide);
+      acctSignOut.addEventListener('click', () => { if (sb) sb.auth.signOut(); closeAcct(); });
+
+      const ok = /^https?:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 30 && !!window.supabase;
+      if (!ok) return;
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      sb.auth.onAuthStateChange((event, session) => {
+        me = session ? session.user : null;
+        setTimeout(() => {
+          if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; }
+          updateAcctUI();
+          if (me) loadMyRecord().then(() => { if (cameFromAuth && acctModal.hidden) { cameFromAuth = false; openAcct(); } });
+        }, 0);
+      });
+    }
+
     // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
     function init() {
       renderSpecs(0);
@@ -1832,6 +2245,7 @@
 
       setupStory();
       setupSpecs();
+      setupAccount();
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onReducedChange = () => {
@@ -1871,6 +2285,7 @@
           textures[5] = omorImg ? processCustomBike(omorImg, true) : textures[0];
           renderer = createRenderer(textures);
         } catch (err) { console.error("Texture processing failed", err); renderer = null; }
+        loadCommunity();
         imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
       })
       .catch((err) => { console.error("Image load failed", err); imageReady = true; checkReady(); });
