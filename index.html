@@ -74,7 +74,7 @@
     .hero.tall .acctBtn{right:16px;top:12px}
     .hero.tall.narrow .acctBtn{right:10px}
     .hero.tall.tablet .acctBtn{right:24px;top:19px;width:38px;height:38px}
-    .acctUser{display:flex;align-items:center;gap:10px}
+    .acctUser{display:flex;align-items:center;gap:10px; margin-bottom: 10px;}
     .acctUser img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e6e6e6}
     .acctUser img[hidden]{display:none}
     .acctUser b{display:block;font-size:14px;font-weight:560}
@@ -83,21 +83,13 @@
     .acctField{display:grid;gap:4px;font-size:12px;color:#4b4f57}
     .acctField input{height:38px;padding:0 12px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px rgba(29,34,43,.12);color:#1d222b;font:inherit;font-size:14px;outline:none}
     .acctField input:focus{box-shadow:inset 0 0 0 2px var(--accent,#ee2a7b)}
-    .acctDrop{display:block;padding:12px;border:1.5px dashed rgba(29,34,43,.25);border-radius:14px;font-size:13px;text-align:center;color:#4b4f57;cursor:pointer}
-    .acctPreview{align-self:center;justify-self:center;max-width:100%;max-height:150px;border-radius:12px;background:repeating-conic-gradient(#e6e6ea 0 25%,#f6f6f8 0 50%) 0 0/16px 16px}
-    .acctPreview[hidden]{display:none}
-    .acctRules{font-size:11.5px;line-height:1.45;color:#6a6f78}
     .acctMsg{min-height:1.2em;font-size:12.5px;line-height:1.4;text-align:center;color:#4b4f57}
     .acctMsg.err{color:#c0262d}
     .acctMsg.ok{color:#1f7a4a}
-    .gBtn{display:flex;align-items:center;justify-content:center;gap:10px}
-    .storyActions button:disabled{opacity:.45;cursor:default}
-    /* === NEW: Email/Password auth tabs === */
-    .authTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(29,34,43,.06)}
+    /* === Email/Password auth tabs === */
+    .authTabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(29,34,43,.06); margin-bottom: 10px;}
     .authTab{height:36px;border-radius:9px;font-weight:540;font-size:13.5px;color:#6a6f78;transition:background .2s,color .2s}
     .authTab.active{background:#fff;color:#1d222b;box-shadow:0 1px 4px rgba(20,20,30,.12)}
-    .authDivider{display:flex;align-items:center;gap:10px;font-size:12px;color:#8a8f98}
-    .authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:rgba(29,34,43,.12)}
     .arrow{position:absolute;z-index:5;display:grid;place-items:center;border-radius:50%;background:#ffe100;color:#16140a;transform:translate(-50%,-50%);pointer-events:auto}
     .arrow::before{content:"";position:absolute;inset:-6px;border-radius:50%}
     .arrow svg{width:40%;height:40%;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -214,11 +206,11 @@
   <div class="acctModal" id="acctModal" role="dialog" aria-modal="true" aria-label="Account" hidden>
     <div class="storyCard">
       <button class="storyClose" id="acctClose" type="button" aria-label="Close">×</button>
-      <h3 class="sheetTitle" id="acctTitle">Add your bike to the slides</h3>
+      <h3 class="sheetTitle" id="acctTitle">My Account</h3>
 
       <!-- ===== NOT LOGGED IN ===== -->
       <div id="acctOut">
-        <p class="storyHint" id="acctHint">Sign in or create an account to add your bike to the slides.</p>
+        <p class="storyHint" id="acctHint">Sign in or create an account to continue.</p>
 
         <div class="authTabs" role="tablist" aria-label="Authentication mode">
           <button class="authTab active" id="tabSignIn" role="tab" type="button" aria-selected="true">Sign in</button>
@@ -240,15 +232,6 @@
             <button class="primary" id="acctEmailSubmit" type="button">Sign in</button>
           </div>
         </div>
-
-        <div class="authDivider"><span>or</span></div>
-
-        <div class="storyActions">
-          <button class="primary gBtn" id="acctGoogle" type="button">
-            <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 30 37 24 37a13 13 0 0 1 0-26c3.4 0 6.4 1.3 8.7 3.4l6-6A21.5 21.5 0 0 0 24 2a22 22 0 1 0 0 44c11.4 0 21-8 21-22 0-1.3-.2-2.700-.5-4z"/></svg>
-            <span>Continue with Google</span>
-          </button>
-        </div>
       </div>
 
       <!-- ===== LOGGED IN ===== -->
@@ -257,21 +240,7 @@
           <img id="acctAvatar" alt="" referrerpolicy="no-referrer" hidden>
           <div><b id="acctName"></b><span id="acctEmail"></span></div>
         </div>
-        <label class="acctField">Name shown on your slide
-          <input id="acctDisplay" type="text" maxlength="20" autocomplete="off">
-        </label>
-        <label class="acctField">Bike model (optional)
-          <input id="acctBike" type="text" maxlength="30" autocomplete="off">
-        </label>
-        <label class="acctDrop" id="acctDrop">Choose your PNG photo
-          <input id="acctFile" type="file" accept="image/png" hidden>
-        </label>
-        <img class="acctPreview" id="acctPreview" alt="Preview" hidden>
-        <p class="acctRules">PNG only · background must be removed (transparent) · at least 1780 px wide · max 8 MB</p>
-        <p class="acctMsg" id="acctMsg"></p>
-        <div class="storyActions">
-          <button class="primary" id="acctUpload" type="button" disabled>Upload &amp; add slide</button>
-          <button id="acctRemove" type="button" hidden>Remove my slide</button>
+        <div class="storyActions" style="margin-top: 10px;">
           <button id="acctSignOut" type="button">Sign out</button>
         </div>
       </div>
@@ -309,8 +278,6 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pb2hjbHVvYXJ1a3dkcG54aG91Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMDY3NjgsImV4cCI6MjExMTU4Mjc2OH0.IzuyD_QFm-c-9T156syAWBu8cfaRAC8P66rTaoyavzU';
     const SLIDES_BUCKET = 'bike-slides';
     const SLIDES_TABLE = 'slides';
-    const MIN_UPLOAD_W = 1780;
-    const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
     const BUILTIN = 6;
     const USER_COLORS = ['#7a3b1d', '#1f6f5c', '#6b2d8c', '#8a2f3d', '#205a8a', '#4d5a16', '#8a5a12', '#2f4f6f'];
 
@@ -1216,7 +1183,7 @@
     }
 
     // ===== Account & Community Slides =====
-    let sb = null, me = null, myRecord = null, pendingFile = null, pendingInfo = null;
+    let sb = null, me = null, myRecord = null;
     const loadingTex = new Set();
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const BUILTIN_WORD_IDS = ['wordRideOut','wordTaswaf','wordMead','wordHimal','wordJihad','wordOmor'];
@@ -1230,20 +1197,13 @@
     const acctIn = document.getElementById('acctIn');
     const acctTitle = document.getElementById('acctTitle');
     const acctHint = document.getElementById('acctHint');
-    const acctGoogle = document.getElementById('acctGoogle');
     const acctAvatar = document.getElementById('acctAvatar');
     const acctName = document.getElementById('acctName');
     const acctEmail = document.getElementById('acctEmail');
-    const acctDisplay = document.getElementById('acctDisplay');
-    const acctBike = document.getElementById('acctBike');
-    const acctFile = document.getElementById('acctFile');
-    const acctPreview = document.getElementById('acctPreview');
-    const acctMsg = document.getElementById('acctMsg');
-    const acctUpload = document.getElementById('acctUpload');
-    const acctRemove = document.getElementById('acctRemove');
     const acctSignOut = document.getElementById('acctSignOut');
     const acctClose = document.getElementById('acctClose');
-    // NEW: email auth elements
+    
+    // Email auth elements
     const tabSignIn = document.getElementById('tabSignIn');
     const tabSignUp = document.getElementById('tabSignUp');
     const firstNameField = document.getElementById('firstNameField');
@@ -1383,7 +1343,7 @@
           });
           if (error) throw error;
           if (data.session) {
-            emailAuthMsg.textContent = 'Account created! Add your bike below.';
+            emailAuthMsg.textContent = 'Account created! You are now logged in.';
             emailAuthMsg.classList.add('ok');
           } else {
             emailAuthMsg.textContent = 'Check your email to confirm, then sign in.';
@@ -1418,10 +1378,6 @@
         acctIn.hidden = false;
         const meta = session.user.user_metadata || {};
         const firstName = meta.first_name || meta.full_name || meta.name || (session.user.email || '').split('@')[0] || '';
-        const display = myRecord ? myRecord.name : firstName;
-
-        acctDisplay.value = display;
-        if (myRecord) acctBike.value = myRecord.bike || '';
 
         const avatar = meta.avatar_url || meta.picture || '';
         if (avatar) {
@@ -1433,18 +1389,9 @@
           acctBtnImg.hidden = true;
           acctBtnIcon.style.display = '';
         }
-        acctName.textContent = display || firstName || 'Rider';
+        acctName.textContent = firstName || 'Rider';
         acctEmail.textContent = session.user.email || '';
-        acctRemove.hidden = !myRecord;
-        acctTitle.textContent = myRecord ? 'Manage your slide' : 'Add your bike to the slides';
-
-        if (!pendingFile) {
-          acctUpload.disabled = true;
-          acctPreview.hidden = true;
-          acctDrop.style.display = 'block';
-          acctMsg.textContent = '';
-          acctMsg.className = 'acctMsg';
-        }
+        acctTitle.textContent = 'My Account';
       } else {
         acctOut.hidden = false;
         acctIn.hidden = true;
@@ -1464,142 +1411,12 @@
       acctModal.addEventListener('click', e => { if (e.target === acctModal) closeAcct(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
 
-      acctGoogle.addEventListener('click', async () => {
-        if (!sb) { acctHint.textContent = 'Supabase is not configured.'; return; }
-        try {
-          await sb.auth.signInWithOAuth({
-            provider: 'google',
-            options: { redirectTo: window.location.href.split('#')[0] }
-          });
-        } catch (err) { acctHint.textContent = err.message || 'Google sign-in failed.'; }
-      });
-
       acctSignOut.addEventListener('click', async () => {
         if (!sb) return;
         await sb.auth.signOut();
         me = null; myRecord = null;
         updateAccountUI();
       });
-
-      acctFile.addEventListener('change', async e => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        acctMsg.textContent = ''; acctMsg.className = 'acctMsg';
-        if (file.type !== 'image/png') {
-          acctMsg.textContent = 'PNG file only.'; acctMsg.classList.add('err');
-          acctFile.value = ''; return;
-        }
-        if (file.size > MAX_UPLOAD_BYTES) {
-          acctMsg.textContent = 'File must be under 8 MB.'; acctMsg.classList.add('err');
-          acctFile.value = ''; return;
-        }
-        const url = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          pendingInfo = { width: img.naturalWidth, height: img.naturalHeight };
-          acctPreview.src = url; acctPreview.hidden = false;
-          acctDrop.style.display = 'none';
-          acctUpload.disabled = false;
-          if (img.naturalWidth < MIN_UPLOAD_W) {
-            acctMsg.textContent = 'Image must be at least ' + MIN_UPLOAD_W + 'px wide (yours is ' + img.naturalWidth + 'px).';
-            acctMsg.classList.add('err');
-            acctUpload.disabled = true;
-          }
-          URL.revokeObjectURL(url);
-        };
-        img.onerror = () => {
-          acctMsg.textContent = 'Could not read image.'; acctMsg.classList.add('err');
-          URL.revokeObjectURL(url);
-        };
-        img.src = url;
-        pendingFile = file;
-      });
-
-      acctUpload.addEventListener('click', submitUpload);
-      acctRemove.addEventListener('click', removeMySlide);
-    }
-
-    async function submitUpload() {
-      if (!sb || !me || !pendingFile) return;
-      acctMsg.textContent = ''; acctMsg.className = 'acctMsg';
-      acctUpload.disabled = true;
-      try {
-        if (pendingInfo && pendingInfo.width < MIN_UPLOAD_W) throw new Error('Image too small.');
-        if (pendingFile.size > MAX_UPLOAD_BYTES) throw new Error('File too large.');
-
-        const display = cleanText(acctDisplay.value, 20) || cleanText((me.user.user_metadata && me.user.user_metadata.first_name) || 'Rider', 20);
-        const bike = cleanText(acctBike.value, 30);
-
-        acctMsg.textContent = 'Uploading…';
-        const path = me.user.id + '/' + Date.now() + '.png';
-        const { error: upErr } = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { contentType: 'image/png', upsert: true });
-        if (upErr) throw upErr;
-
-        const rec = {
-          user_id: me.user.id,
-          name: display,
-          bike,
-          image_path: path,
-          width: pendingInfo.width,
-          height: pendingInfo.height,
-          updated_at: new Date().toISOString()
-        };
-        const { error: dbErr } = await sb.from(SLIDES_TABLE).upsert(rec, { onConflict: 'user_id' });
-        if (dbErr) throw dbErr;
-
-        const { data, error: fetchErr } = await sb.from(SLIDES_TABLE).select('*').eq('user_id', me.user.id).maybeSingle();
-        if (fetchErr) throw fetchErr;
-        myRecord = data;
-
-        if (data) {
-          const idx = applySlideRecord(data);
-          if (textures) textures[idx] = undefined;
-          loadingTex.delete(idx);
-          goToIndex(idx);
-        }
-
-        pendingFile = null; pendingInfo = null;
-        acctPreview.hidden = true; acctPreview.removeAttribute('src');
-        acctDrop.style.display = 'block'; acctFile.value = '';
-        acctMsg.textContent = 'Uploaded! Your slide is live.';
-        acctMsg.classList.add('ok');
-        updateAccountUI();
-      } catch (err) {
-        acctMsg.textContent = err.message || 'Upload failed.';
-        acctMsg.classList.add('err');
-        acctUpload.disabled = false;
-      }
-    }
-
-    async function removeMySlide() {
-      if (!sb || !me || !myRecord) return;
-      if (!confirm('Remove your slide? This cannot be undone.')) return;
-      try {
-        if (myRecord.image_path) {
-          await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]);
-        }
-        await sb.from(SLIDES_TABLE).delete().eq('user_id', me.user.id);
-        const idx = SLIDES.findIndex(x => x.userId === me.user.id);
-        if (idx >= 0) {
-          SLIDES.splice(idx, 1);
-          BIKES.splice(idx, 1);
-          STORY_WORDS.splice(idx, 1);
-          SEARCH_KEYS.splice(idx, 1);
-          TEX_SCALE.splice(idx, 1);
-          if (textures) textures.splice(idx, 1);
-          const g = document.getElementById('wordU' + idx); if (g) g.remove();
-          wordEls = BUILTIN_WORD_IDS.map(id => document.getElementById(id));
-          COUNT = SLIDES.length;
-          if (pos >= COUNT) pos = COUNT - 1;
-          if (shownSpec >= COUNT) shownSpec = -1;
-        }
-        myRecord = null;
-        updateAccountUI();
-        renderSpecIfChanged();
-      } catch (err) {
-        acctMsg.textContent = err.message || 'Remove failed.';
-        acctMsg.classList.add('err');
-      }
     }
 
     async function loadMySlide() {
