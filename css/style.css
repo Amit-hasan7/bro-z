@@ -509,6 +509,13 @@
       align-items:center;
       gap:12px;
     }
+    .panelTitleRow{
+      display:flex;
+      align-items:center;
+      gap:9px;
+      min-width:0;
+      flex:1;
+    }
     .panelTitle{
       display:block;
       min-width:0;
@@ -530,6 +537,33 @@
       background:var(--accent,#ee2a7b);
       box-shadow:0 0 0 .22em rgba(29,34,43,.06);
     }
+    .socialLink{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      flex:none;
+      width:24px;
+      height:24px;
+      border-radius:50%;
+      color:#1d222b;
+      background:#fff;
+      box-shadow:inset 0 0 0 1px rgba(29,34,43,.08),0 2px 7px rgba(20,20,30,.12);
+      transition:transform .2s ease,box-shadow .2s ease;
+    }
+    .socialLink:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(29,34,43,.12),0 4px 12px rgba(20,20,30,.2)}
+    .socialLink:focus-visible{outline:2px solid var(--accent,#ee2a7b);outline-offset:2px}
+    .socialLink[hidden]{display:none}
+    .socialLink svg{display:block;width:14px;height:14px;fill:currentColor}
+    .socialLink[data-platform="instagram"]{color:#e4405f}
+    .socialLink[data-platform="facebook"]{color:#1877f2}
+    .socialLink[data-platform="tiktok"]{color:#111}
+    .socialLink[data-platform="youtube"]{color:#f00}
+    .socialLink[data-platform="x"]{color:#111}
+    .socialLink[data-platform="snapchat"]{color:#111}
+    .socialLink[data-platform="linkedin"]{color:#0a66c2}
+    .socialLink[data-platform="github"]{color:#181717}
+    .socialLink[data-platform="threads"]{color:#111}
+    .socialLink[data-platform="website"]{color:#1d222b}
     .specsButton{
       display:flex;
       align-items:center;
@@ -636,6 +670,8 @@
     }
     .hero.short .panelHead{height:26px}
     .hero.short .panelTitle{font-size:13px}
+    .hero.short .socialLink{width:20px;height:20px}
+    .hero.short .socialLink svg{width:12px;height:12px}
     .hero.short .specsButton{width:100px;height:24px;font-size:11px}
     .hero.short .specList{
       margin-top:4px;
@@ -719,6 +755,8 @@
     }
     .hero.tall.tablet .panelHead{height:42px}
     .hero.tall.tablet .panelTitle{font-size:23px}
+    .hero.tall.tablet .socialLink{width:30px;height:30px}
+    .hero.tall.tablet .socialLink svg{width:18px;height:18px}
     .hero.tall.tablet .specsButton{width:146px;height:42px;font-size:14.5px}
     .hero.tall.tablet .specList{
       margin-top:24px;

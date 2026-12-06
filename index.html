@@ -67,7 +67,10 @@
     <!-- নিচের বাইক স্পেক প্যানেল: স্লাইড বদলালে ওই বাইকের নাম ও স্পেক নিজে বদলে যায় (ডেটা JS এর BIKES এ) -->
     <section class="specPanel" id="specPanel" aria-labelledby="specTitle">
       <div class="panelHead">
-        <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
+        <div class="panelTitleRow">
+          <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
+          <a class="socialLink" id="socialLink" target="_blank" rel="noopener noreferrer nofollow" hidden></a>
+        </div>
         <button class="specsButton" id="specsBtn" type="button">View Full Specs</button>
       </div>
       <ul class="specList" id="specList"></ul>
@@ -102,6 +105,9 @@
         <label class="acctField">Bike model (optional)
           <input id="acctBike" type="text" maxlength="30" autocomplete="off">
         </label>
+        <label class="acctField">Social profile link (optional)
+          <input id="acctSocial" type="text" maxlength="200" inputmode="url" autocomplete="url" placeholder="instagram.com/yourname">
+        </label>
         <label class="acctDrop" id="acctDrop">Choose a photo
           <input id="acctFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
         </label>
@@ -120,6 +126,7 @@
         <p class="acctMsg" id="acctMsg"></p>
         <div class="storyActions">
           <button class="primary" id="acctUpload" type="button" disabled>Upload &amp; add slide</button>
+          <button id="acctSave" type="button" hidden>Save details</button>
           <button id="acctRemove" type="button" hidden>Remove my slide</button>
           <button id="acctSignOut" type="button">Sign out</button>
         </div>
@@ -153,6 +160,7 @@
 
   <!-- JavaScript শুরু: কনফিগ, ব্যাকগ্রাউন্ড রিমুভার, ক্যারোসেল, সার্চ, অ্যানিমেশন ও স্টোরি শেয়ারের কোড -->
   <script src="js/config.js"></script>
+  <script src="js/social.js"></script>
   <script src="js/bg-remove.js"></script>
   <script src="js/script.js"></script>
 </body>

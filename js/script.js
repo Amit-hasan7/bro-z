@@ -1029,6 +1029,7 @@
 
     const specList = document.getElementById('specList');
     const specTitle = document.getElementById('specTitle');
+    const socialLink = document.getElementById('socialLink');
     const specModal = document.getElementById('specModal');
     const sheetTag = document.getElementById('sheetTag');
     const sheetTitle = document.getElementById('sheetTitle');
@@ -1036,11 +1037,32 @@
     const sheetNote = document.getElementById('sheetNote');
     let shownSpec = -1;
 
+    // কমিউনিটি স্লাইডের সোশ্যাল লোগো: লিংক থাকলে আইকন, না থাকলে সম্পূর্ণ লুকানো
+    function renderSocial(idx) {
+      const meta = window.HMSocial && SLIDES[idx] ? window.HMSocial.info(SLIDES[idx].social) : null;
+      if (!meta) {
+        socialLink.hidden = true;
+        socialLink.removeAttribute('href');
+        socialLink.removeAttribute('title');
+        socialLink.removeAttribute('aria-label');
+        socialLink.removeAttribute('data-platform');
+        socialLink.innerHTML = '';
+        return;
+      }
+      socialLink.hidden = false;
+      socialLink.href = meta.url;
+      socialLink.dataset.platform = meta.id;
+      socialLink.title = 'Open ' + meta.name + ' profile';
+      socialLink.setAttribute('aria-label', 'Open ' + meta.name + ' profile');
+      socialLink.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + meta.path + '"/></svg>';
+    }
+
     // প্যানেলে এই স্লাইডের বাইকের নাম ও ৬টি স্পেক বসানো; accent রং স্লাইডের রং থেকে নেওয়া
     function renderSpecs(idx) {
       const b = BIKES[idx]; if (!b) return;
       const first = shownSpec === -1; shownSpec = idx;
       specTitle.textContent = b.model;
+      renderSocial(idx);
       specList.innerHTML = b.specs.map(r => {
         const ic = ICONS[r[0]];
         return '<li class="specItem"><svg class="specIcon" viewBox="' + ic[0] + '" aria-hidden="true">' + ic[1] + '</svg><div class="specText"><dl><dt class="specLabel">' + esc(r[1]) + '</dt><dd class="specValue">' + esc(r[2]) + '</dd></dl></div></li>';
@@ -1112,6 +1134,7 @@
     const acctEmail = document.getElementById('acctEmail');
     const acctDisplay = document.getElementById('acctDisplay');
     const acctBike = document.getElementById('acctBike');
+    const acctSocial = document.getElementById('acctSocial');
     const acctFile = document.getElementById('acctFile');
     const acctProgress = document.getElementById('acctProgress');
     const acctBar = document.getElementById('acctBar');
@@ -1122,6 +1145,7 @@
     const acctRetry = document.getElementById('acctRetry');
     const acctMsg = document.getElementById('acctMsg');
     const acctUpload = document.getElementById('acctUpload');
+    const acctSave = document.getElementById('acctSave');
     const acctRemove = document.getElementById('acctRemove');
     const acctSignOut = document.getElementById('acctSignOut');
     const acctClose = document.getElementById('acctClose');
@@ -1158,11 +1182,14 @@
     function userBike(name, bike, rec) {
       const added = rec.created_at ? new Date(rec.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const res = (rec.width && rec.height) ? rec.width + ' × ' + rec.height : '—';
+      const social = window.HMSocial ? window.HMSocial.normalizeUrl(rec.social_url) : '';
+      const more = [['Rider', name], ['Bike', bike || 'Not specified'], ['Added', added], ['Image', res + ' px PNG'], ['Source', 'Uploaded by a HalvenMotos visitor']];
+      if (social) more.push(['Social', social]);
       return {
         model: bike || (name + '’s bike'), tag: 'Community rider · ' + name,
         specs: [['seat', 'Rider', name], ['engine', 'Bike', bike || '—'], ['bolt', 'Source', 'Community'], ['gauge', 'Resolution', res], ['pin', 'Added', added], ['weight', 'Format', 'PNG']],
         story: [],
-        more: [['Rider', name], ['Bike', bike || 'Not specified'], ['Added', added], ['Image', res + ' px PNG'], ['Source', 'Uploaded by a HalvenMotos visitor']],
+        more,
         note: 'The photo and details were added by the rider. HalvenMotos does not verify them.'
       };
     }
@@ -1172,19 +1199,22 @@
     }
 
     // একটি ডাটাবেস রেকর্ড থেকে স্লাইড যোগ করা (আগে থেকে থাকলে সেটাই আপডেট)। স্লাইডের index ফেরত দেয়
-    function applySlideRecord(rec) {
+    // refreshImage শুধু নতুন ছবি আপলোডের সময় true — নাম/লিংক বদলালে পুরোনো টেক্সচারই থাকে
+    function applySlideRecord(rec, refreshImage) {
       const name = cleanText(rec.name, 20) || 'Rider', bike = cleanText(rec.bike, 30), url = slideUrl(rec);
+      const social = window.HMSocial ? window.HMSocial.normalizeUrl(rec.social_url) : '';
       const keys = [name.toLowerCase()].concat(name.toLowerCase().split(' '), bike ? [bike.toLowerCase()] : []).filter(Boolean);
       const idx = SLIDES.findIndex(x => x.userId === rec.user_id);
       if (idx >= 0) {
-        SLIDES[idx].name = name; SLIDES[idx].url = url; textures[idx] = undefined; loadingTex.delete(idx);
+        SLIDES[idx].name = name; SLIDES[idx].social = social;
+        if (refreshImage) { SLIDES[idx].url = url; textures[idx] = undefined; loadingTex.delete(idx); }
         BIKES[idx] = userBike(name, bike, rec); STORY_WORDS[idx] = name; SEARCH_KEYS[idx] = keys;
         addWordGroup(idx, name);
         if (shownSpec === idx) renderSpecs(idx);
         return idx;
       }
       const i = SLIDES.length;
-      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url });
+      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, social });
       COUNT = SLIDES.length;
       TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
       addWordGroup(i, name);
@@ -1203,10 +1233,15 @@
     // সবার আপলোড করা স্লাইড ডাটাবেস থেকে আনা (সর্বশেষ ৪০টি)
     async function loadCommunity() {
       if (!sb) return;
+      const base = 'user_id,name,bike,image_path,width,height,created_at,updated_at';
       try {
-        const { data, error } = await sb.from('slides').select('user_id,name,bike,image_path,width,height,created_at,updated_at').order('created_at', { ascending: false }).limit(40);
-        if (error || !data) return;
-        data.slice().reverse().forEach(queueSlide);
+        let res = await sb.from('slides').select(base + ',social_url').order('created_at', { ascending: false }).limit(40);
+        // পুরোনো ডাটাবেসে social_url কলাম না থাকলে লোগো ছাড়াই স্লাইড দেখাও
+        if (res.error && /social_url/i.test(res.error.message || '')) {
+          res = await sb.from('slides').select(base).order('created_at', { ascending: false }).limit(40);
+        }
+        if (res.error || !res.data) return;
+        res.data.slice().reverse().forEach(queueSlide);
       } catch (err) { console.error('Community slides failed', err); }
     }
 
@@ -1232,6 +1267,49 @@
     // ===== লগইন অবস্থা ও পপআপ =====
     function setMsg(t, kind) { acctMsg.textContent = t || ''; acctMsg.className = 'acctMsg' + (kind ? ' ' + kind : ''); }
 
+    // সোশ্যাল ইনপুট থেকে শুধু নিরাপদ http(s) লিংক নেওয়া; ভুল হলে null
+    function readSocial(showError) {
+      const raw = String(acctSocial.value || '').trim();
+      if (!raw) return '';
+      const url = window.HMSocial ? window.HMSocial.normalizeUrl(raw) : '';
+      if (!url) {
+        if (showError) {
+          setMsg('Enter a full social profile link, like instagram.com/yourname.', 'err');
+          acctSocial.focus();
+        }
+        return null;
+      }
+      return url;
+    }
+
+    // পুরোনো ডাটাবেসে social_url কলাম না থাকলে নাম/বাইক তবুও সেভ করার জন্য
+    function missingSocialColumn(error) {
+      const msg = error && error.message ? error.message : '';
+      return /social_url/i.test(msg) && /(column|schema)/i.test(msg);
+    }
+
+    async function upsertSlideRow(row) {
+      let res = await sb.from('slides').upsert(row, { onConflict: 'user_id' }).select().single();
+      let socialDropped = false;
+      if (missingSocialColumn(res.error)) {
+        socialDropped = true;
+        const copy = Object.assign({}, row); delete copy.social_url;
+        res = await sb.from('slides').upsert(copy, { onConflict: 'user_id' }).select().single();
+      }
+      return { res, socialDropped };
+    }
+
+    async function updateSlideRow(patch) {
+      let res = await sb.from('slides').update(patch).eq('user_id', me.id).select().single();
+      let socialDropped = false;
+      if (missingSocialColumn(res.error)) {
+        socialDropped = true;
+        const copy = Object.assign({}, patch); delete copy.social_url;
+        res = await sb.from('slides').update(copy).eq('user_id', me.id).select().single();
+      }
+      return { res, socialDropped };
+    }
+
     function currentUsername() {
       if (!me) return '';
       const m = me.user_metadata || {};
@@ -1253,7 +1331,9 @@
       acctEmail.textContent = username ? '@' + username : '';
       if (!acctDisplay.value) acctDisplay.value = (myRecord && myRecord.name) || username;
       if (myRecord && !acctBike.value) acctBike.value = myRecord.bike || '';
+      if (myRecord && !acctSocial.value) acctSocial.value = myRecord.social_url || '';
       acctUpload.textContent = myRecord ? 'Replace my slide' : 'Upload & add slide';
+      acctSave.hidden = !myRecord;
       acctRemove.hidden = !myRecord;
     }
 
@@ -1273,6 +1353,11 @@
       } else {
         acctSignIn.hidden = !!me;
         acctHint.textContent = 'Sign in or create an account to add your own bike photo. Any photo works — the background is removed automatically on your device.';
+        if (me) {
+          acctDisplay.value = (myRecord && myRecord.name) || currentUsername() || '';
+          acctBike.value = (myRecord && myRecord.bike) || '';
+          acctSocial.value = (myRecord && myRecord.social_url) || '';
+        }
         updateAcctUI();
       }
     }
@@ -1291,6 +1376,7 @@
       acctDrop.classList.toggle('isBusy', busy);
       acctFile.disabled = busy;
       acctUpload.disabled = busy || !pendingFile;
+      acctSave.disabled = busy;
       acctCancel.hidden = !busy;
     }
 
@@ -1382,6 +1468,8 @@
     // ===== আপলোড, বদল ও মুছে ফেলা =====
     async function uploadSlide() {
       if (!sb || !me || !pendingFile || !pendingInfo) return;
+      const social = readSocial(true);
+      if (social === null) { acctUpload.disabled = false; return; }
       acctUpload.disabled = true; setMsg('Uploading…');
       const path = me.id + '/bike.png';
       const up = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { upsert: true, contentType: 'image/png', cacheControl: '3600' });
@@ -1390,16 +1478,53 @@
         user_id: me.id,
         name: cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider',
         bike: cleanText(acctBike.value, 30) || null,
+        social_url: social || null,
         image_path: path, width: pendingInfo.width, height: pendingInfo.height, updated_at: new Date().toISOString()
       };
-      const res = await sb.from('slides').upsert(row, { onConflict: 'user_id' }).select().single();
+      const { res, socialDropped } = await upsertSlideRow(row);
       if (res.error) { setMsg('Could not save your slide: ' + res.error.message, 'err'); acctUpload.disabled = false; return; }
+      if (socialDropped) console.warn('social_url column is missing; social link was not saved.');
       myRecord = res.data;
+      acctSocial.value = social || '';
       if (move) { pos = move.to; move = null; settled = true; }
-      const idx = applySlideRecord(myRecord);
+      const idx = applySlideRecord(myRecord, true);
       textures[idx] = processCustomBike(pendingInfo.img, true);
-      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; acctPreviewWrap.hidden = true; setMsg('');
-      updateAcctUI(); closeAcct(); goToIndex(idx);
+      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; acctPreviewWrap.hidden = true;
+      updateAcctUI();
+      if (socialDropped && social) {
+        setMsg('Photo saved. Social links need the one-time database update in SETUP-GUIDE.', 'err');
+      } else {
+        setMsg('');
+        closeAcct();
+      }
+      goToIndex(idx);
+    }
+
+    // নাম, বাইক ও সোশ্যাল লিংক আলাদাভাবে সেভ (ছবি আবার আপলোড না করেই)
+    async function saveDetails() {
+      if (!sb || !me || !myRecord) return;
+      const social = readSocial(true);
+      if (social === null) return;
+      const name = cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider';
+      const bike = cleanText(acctBike.value, 30) || null;
+      acctSave.disabled = true; setMsg('Saving…');
+      const patch = { name, bike, social_url: social || null, updated_at: new Date().toISOString() };
+      const { res, socialDropped } = await updateSlideRow(patch);
+      acctSave.disabled = false;
+      if (res.error) { setMsg('Could not save: ' + res.error.message, 'err'); return; }
+      myRecord = res.data;
+      acctDisplay.value = name;
+      acctBike.value = bike || '';
+      acctSocial.value = social || '';
+      const idx = applySlideRecord(myRecord);
+      updateAcctUI();
+      if (shownSpec === idx) renderSpecs(idx);
+      if (socialDropped) console.warn('social_url column is missing; social link was not saved.');
+      if (socialDropped && social) {
+        setMsg('Name saved. Social links need the one-time database update in SETUP-GUIDE.', 'err');
+      } else {
+        setMsg('Saved. Your name and social link are up to date.', 'ok');
+      }
     }
 
     async function removeSlide() {
@@ -1440,10 +1565,11 @@
         setMsg('Cancelled.');
       });
       acctUpload.addEventListener('click', uploadSlide);
+      acctSave.addEventListener('click', saveDetails);
       acctRemove.addEventListener('click', removeSlide);
       acctSignOut.addEventListener('click', async () => {
         if (sb) await sb.auth.signOut();
-        myRecord = null; acctDisplay.value = ''; acctBike.value = '';
+        myRecord = null; acctDisplay.value = ''; acctBike.value = ''; acctSocial.value = '';
         closeAcct(); location.reload();
       });
 
@@ -1456,7 +1582,7 @@
       const applySession = (session) => {
         me = session ? session.user : null;
         setTimeout(() => {
-          if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; }
+          if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; acctSocial.value = ''; }
           updateAcctUI();
 
           const afterRecord = () => {

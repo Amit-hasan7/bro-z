@@ -10,6 +10,7 @@ login.html          sign in / sign up page
 css/style.css       carousel styles
 css/auth.css        login page styles
 js/config.js        Supabase URL/key + shared username helpers
+js/social.js        social-link validation + brand icons
 js/bg-remove.js     on-device background removal + auto-fit
 js/script.js        carousel + upload logic
 js/login.js         login page logic
@@ -51,6 +52,7 @@ create table if not exists public.slides (
   user_id     uuid primary key references auth.users(id) on delete cascade,
   name        text not null,
   bike        text,
+  social_url  text,
   image_path  text not null,
   width       integer,
   height      integer,
@@ -154,6 +156,38 @@ select
 
 All five columns must be `true`.
 
+### 2e. Upgrading an existing project
+
+If the table was created before the social-link feature, add the column once:
+
+```sql
+alter table public.slides add column if not exists social_url text;
+```
+
+The existing table grants cover the new column; no extra privileges are needed.
+
+### 2f. Clean slate before launch
+
+The carousel loads every row from `public.slides`. To launch with no community slides,
+run this once in the **SQL Editor** (it needs the service role, so use the Dashboard SQL
+Editor, not the browser anon key):
+
+```sql
+delete from public.slides;
+```
+
+Then remove the matching images: **Storage → `bike-slides` → select all → Delete**. Delete
+files from the Dashboard rather than with SQL, because deleting `storage.objects` rows
+directly can leave the underlying files behind.
+
+Verify:
+
+```sql
+select count(*) from public.slides;
+```
+
+`0` means the carousel will show only the built-in slides until riders upload again.
+
 ---
 
 ## 3. Username accounts
@@ -194,7 +228,9 @@ How a photo is processed:
 
 Notes:
 
-- Output is stored at `<user_id>/bike.png`, same as before. No schema or bucket changes.
+- The background-removal output is stored at `<user_id>/bike.png`, same as before. The bucket
+  is unchanged; the newer profile feature only adds the optional `social_url` column in
+  section 2e.
 - Model files are cached, so later uploads do not re-download them.
 - First use needs internet access for the library + model. If the CDN is blocked, the upload
   shows an error and the rider can retry; the rest of the site still works.
@@ -204,6 +240,24 @@ Notes:
 - `@imgly/background-removal` is **AGPL-3.0**. This repository is public and the pages link to
   [the source](https://github.com/Amit-hasan7/bro-z), which keeps the network-use requirement
   satisfied. If you ever make the repo private, you must comply with AGPL another way.
+
+---
+
+## 3c. Rider name + social link
+
+Signed-in riders can open the account popup, change the display name, bike model, or social
+profile link, and press **Save details** — no new photo is needed. The existing row is updated
+in place, and the slide name, marquee text, search keywords, and spec panel refresh immediately.
+
+- Name is trimmed to 20 characters; bike model to 30.
+- The social field accepts a full `http(s)` URL or a bare domain. `instagram.com/yourname` is
+  stored as `https://instagram.com/yourname`; only `http`/`https` links are accepted, so
+  `@yourname` alone is rejected instead of producing a broken link.
+- The platform is detected from the URL host and shown as a small brand icon in the spec panel
+  header while that rider’s slide is active. Unknown domains get a generic globe icon.
+- `social_url` is optional. Clear the field and save to remove the icon.
+- If the database column has not been added yet, the name and bike still save, and the popup
+  tells you to run the one-time SQL from section 2e.
 
 ---
 
@@ -247,6 +301,8 @@ No Vercel environment variables are needed. The anon key lives in `js/config.js`
 | Background removal is slow | First run downloads the ~80 MB model; later runs use the browser cache |
 | “The bike in this photo is only … px wide” | The cutout is too small for the slide; use a closer or higher-resolution photo |
 | HEIC upload rejected | iPhone HEIC is not decoded here; export the photo as JPG first |
+| Social link does not appear | Run the `alter table … add social_url text` upgrade in section 2e |
+| Social link rejected | Enter a full link like `instagram.com/yourname`; `@handle` alone is not a URL |
 
 ## 6. Security
 
