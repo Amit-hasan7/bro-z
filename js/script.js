@@ -1361,6 +1361,9 @@
       requestAnimationFrame(tick); setTimeout(reveal, 6000);
     }
 
+    // প্রোফাইল পেজ থেকে Back চাপলে ব্রাউজার পুরোনো পেজ cache থেকে দেখায় — তখন নতুন নাম/ছবি/ডিলিট দেখাতে পেজ রিলোড
+    window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+
     // গেট সেশন যাচাই করার পরে তবেই ক্যারোসেল চালু
     if (window.HMGateReady && typeof window.HMGateReady.then === 'function') {
       window.HMGateReady.then(session => { if (session) init(session); });

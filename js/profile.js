@@ -23,6 +23,8 @@
 
     const profileBikeEmpty = $('profileBikeEmpty');
     const profileBikeFilled = $('profileBikeFilled');
+    const profileBikeEditor = $('profileBikeEditor');
+    const profileDropText = $('profileDropText');
     const profileAddBike = $('profileAddBike');
     const profileRemoveBike = $('profileRemoveBike');
     const profileBikeImg = $('profileBikeImg');
@@ -257,12 +259,51 @@
         profileBikeImg.hidden = true;
       }
 
+      const showEditor = !!(mySlide || pendingFile);
+      profileBikeEditor.hidden = !showEditor;
+      profileDropText.textContent = mySlide ? 'Replace photo' : 'Choose photo';
+      profileBikeEmpty.hidden = showEditor;
+
       setMsg('');
       setBusy(false);
     }
 
     function slideUrl(rec) {
       return sb.storage.from(SLIDES_BUCKET).getPublicUrl(rec.image_path).data.publicUrl + '?v=' + encodeURIComponent(rec.updated_at || rec.created_at || '');
+    }
+
+    function friendlyDbError(err) {
+      const m = String((err && err.message) || err || '').toLowerCase();
+      if (m.includes('row-level security') || m.includes('permission denied')) {
+        return 'Database permission blocked this. Run supabase-setup.sql in the Supabase SQL Editor (see README).';
+      }
+      if (m.includes('relation') && m.includes('does not exist')) {
+        return 'Database tables are missing. Run supabase-setup.sql in the Supabase SQL Editor (see README).';
+      }
+      if (m.includes('column') && m.includes('does not exist')) {
+        return 'A database column is missing. Run supabase-setup.sql in the Supabase SQL Editor (see README).';
+      }
+      return (err && err.message) || 'Something went wrong.';
+    }
+
+    // profiles row: আগে update, না পেলে insert (primary key যাই হোক কাজ করবে)
+    async function writeProfile(patch) {
+      const upd = await sb.from('profiles').update(patch).eq('user_id', me.id).select();
+      if (upd.error) return { error: upd.error };
+      if (upd.data && upd.data.length) return { data: upd.data[0] };
+      const ins = await sb.from('profiles').insert({ user_id: me.id, ...patch }).select().single();
+      if (ins.error) return { error: ins.error };
+      return { data: ins.data };
+    }
+
+    function readBikeFields() {
+      const yearRaw = cleanText(profileBikeYearInput.value, 4);
+      return {
+        bike: cleanText(profileBikeModelInput.value, 30) || null,
+        bike_year: /^\d{4}$/.test(yearRaw) ? yearRaw : (yearRaw ? 'bad' : null),
+        bike_engine: cleanText(profileBikeEngineInput.value, 30) || null,
+        bike_note: cleanText(profileBikeNoteInput.value, 200) || null
+      };
     }
 
     async function saveProfile() {
@@ -272,29 +313,39 @@
       const social = readSocialLinks();
       if (social === null) return;
 
-      profileSave.disabled = true;
-      setMsg('Saving…');
-
-      const { res: profRes } = await upsertProfile({ display_name: name, bio, social_links: social });
-      profileSave.disabled = false;
-
-      if (profRes.error) {
-        setMsg('Could not save: ' + profRes.error.message, 'err');
+      const bikeFields = mySlide ? readBikeFields() : null;
+      if (bikeFields && bikeFields.bike_year === 'bad') {
+        setMsg('Year must be 4 digits, like 2023.', 'err');
         return;
       }
 
-      myProfile = profRes.data || myProfile;
-      myProfile.display_name = name;
-      myProfile.bio = bio;
-      myProfile.social_links = social;
-      renderUI();
-      setMsg('Profile saved.', 'ok');
-      setTimeout(() => setMsg(''), 2000);
-    }
+      setBusy(true);
+      setMsg('Saving…');
 
-    async function upsertProfile(patch) {
-      let res = await sb.from('profiles').upsert({ user_id: me.id, ...patch }).select().single();
-      return { res };
+      const prof = await writeProfile({ display_name: name, bio, social_links: social });
+      if (prof.error) {
+        setBusy(false);
+        setMsg('Could not save: ' + friendlyDbError(prof.error), 'err');
+        return;
+      }
+      myProfile = prof.data;
+
+      // বাইক থাকলে নাম + বাইকের তথ্যও স্লাইডে সেভ হবে
+      if (mySlide) {
+        const patch = Object.assign({ name, updated_at: new Date().toISOString() }, bikeFields);
+        const sl = await sb.from('slides').update(patch).eq('user_id', me.id).select();
+        if (sl.error || !sl.data || !sl.data.length) {
+          setBusy(false);
+          renderUI();
+          setMsg('Profile saved, but the bike details could not be saved: ' + friendlyDbError(sl.error || { message: 'No permission to update slides.' }), 'err');
+          return;
+        }
+        mySlide = sl.data[0];
+      }
+
+      renderUI();
+      setMsg('Saved! Your slide will show the new details.', 'ok');
+      setTimeout(() => setMsg(''), 2500);
     }
 
     async function onPickFile() {
@@ -313,6 +364,8 @@
 
       const token = { cancelled: false };
       uploadToken = token;
+      profileBikeEditor.hidden = false;
+      profileBikeEmpty.hidden = true;
       setMsg('');
       setBusy(true);
       showProgress('Preparing your photo…', null, true);
@@ -343,70 +396,96 @@
         const how = result.engine === 'transparent' ? 'Already transparent' : 'Background removed';
         setMsg(how + ' · ' + result.width + ' × ' + result.height + ' px. Looks good.', 'ok');
       } catch (err) {
-        if (err && err.code === 'cancelled') { hideProgress(); setBusy(false); setMsg('Cancelled.'); return; }
+        if (err && err.code === 'cancelled') { hideProgress(); setBusy(false); setMsg('Cancelled.'); renderUI(); return; }
         console.error('Photo preparation failed', err);
         hideProgress();
         setBusy(false);
         profileFile.value = '';
+        renderUI();
         setMsg((err && err.message) || 'That photo could not be prepared. Try another one.', 'err');
       }
     }
 
+    async function removeStorageFiles(keepPath) {
+      // এই ইউজারের ফোল্ডারের পুরোনো সব ছবি মুছে ফেলা (নতুনটা বাদে)
+      try {
+        const list = await sb.storage.from(SLIDES_BUCKET).list(me.id, { limit: 100 });
+        if (list.error || !list.data) return;
+        const old = list.data.map(f => me.id + '/' + f.name).filter(path => path !== keepPath);
+        if (old.length) await sb.storage.from(SLIDES_BUCKET).remove(old);
+      } catch (err) { /* storage cleanup is best-effort */ }
+    }
+
     async function uploadBike() {
       if (!sb || !me || !pendingFile || !pendingInfo) return;
+      const fields = readBikeFields();
+      if (fields.bike_year === 'bad') { setMsg('Year must be 4 digits, like 2023.', 'err'); return; }
+
+      setBusy(true);
       profileUploadBike.disabled = true;
       setMsg('Uploading…');
 
-      const path = me.id + '/bike.png';
-      const up = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { upsert: true, contentType: 'image/png', cacheControl: '3600' });
-      if (up.error) { setMsg('Upload failed: ' + up.error.message, 'err'); profileUploadBike.disabled = false; return; }
+      // প্রতিবার নতুন ফাইলের নাম: CDN/ব্রাউজার পুরোনো ছবি cache করে রাখলেও নতুনটা সাথে সাথে দেখা যাবে
+      const path = me.id + '/bike-' + Date.now() + '.png';
+      const up = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { upsert: false, contentType: 'image/png', cacheControl: '31536000' });
+      if (up.error) {
+        setBusy(false); profileUploadBike.disabled = false;
+        setMsg('Upload failed: ' + friendlyDbError(up.error), 'err');
+        return;
+      }
 
-      const row = {
-        user_id: me.id,
-        name: cleanText(myProfile && myProfile.display_name ? myProfile.display_name : '', 30) || usernameFrom(me) || 'Rider',
-        bike: cleanText(profileBikeModelInput.value, 30) || null,
-        bike_year: cleanText(profileBikeYearInput.value, 4) || null,
-        bike_engine: cleanText(profileBikeEngineInput.value, 30) || null,
-        bike_note: cleanText(profileBikeNoteInput.value, 200) || null,
+      const name = cleanText(myProfile && myProfile.display_name ? myProfile.display_name : '', 30) || usernameFrom(me) || 'Rider';
+      const row = Object.assign({
+        name,
         image_path: path,
         width: pendingInfo.width,
         height: pendingInfo.height,
         updated_at: new Date().toISOString()
-      };
+      }, fields);
 
-      let res;
-      if (mySlide) {
-        const r = await sb.from('slides').update(row).eq('user_id', me.id).select().single();
-        res = r;
-      } else {
-        const r = await sb.from('slides').insert(row).select().single();
-        res = r;
+      // আগে update; কোনো row না থাকলে insert
+      let res = await sb.from('slides').update(row).eq('user_id', me.id).select();
+      if (!res.error && (!res.data || !res.data.length)) {
+        res = await sb.from('slides').insert(Object.assign({ user_id: me.id }, row)).select();
+      }
+      if (res.error || !res.data || !res.data.length) {
+        await sb.storage.from(SLIDES_BUCKET).remove([path]).catch(() => {});
+        setBusy(false); profileUploadBike.disabled = false;
+        setMsg('Could not save bike: ' + friendlyDbError(res.error || { message: 'No row was saved.' }), 'err');
+        return;
       }
 
-      if (res.error) { setMsg('Could not save bike: ' + res.error.message, 'err'); profileUploadBike.disabled = false; return; }
-      mySlide = res.data;
-      pendingFile = null; profileFile.value = '';
+      mySlide = res.data[0];
+      removeStorageFiles(path);
+      if (pendingInfo && pendingInfo.previewUrl) URL.revokeObjectURL(pendingInfo.previewUrl);
+      pendingFile = null; pendingInfo = null; profileFile.value = '';
       profilePreview.hidden = true; profilePreviewWrap.hidden = true;
-      setMsg('');
       renderUI();
-      setMsg('Bike photo saved.', 'ok');
-      setTimeout(() => setMsg(''), 2000);
+      setMsg('Bike saved! Open the carousel to see it.', 'ok');
+      setTimeout(() => setMsg(''), 3000);
     }
 
     async function removeBike() {
       if (!sb || !me || !mySlide) return;
+      if (!window.confirm('Delete your bike slide? This cannot be undone.')) return;
       setMsg('Removing…');
       setBusy(true);
-      try {
-        await sb.storage.from(SLIDES_BUCKET).remove([mySlide.image_path]);
-      } catch (err) { /* storage may already be gone */ }
-      const r = await sb.from('slides').delete().eq('user_id', me.id);
-      setBusy(false);
-      if (r.error) { setMsg('Could not remove: ' + r.error.message, 'err'); return; }
+
+      const r = await sb.from('slides').delete().eq('user_id', me.id).select();
+      if (r.error) { setBusy(false); setMsg('Could not remove: ' + friendlyDbError(r.error), 'err'); return; }
+      if (!r.data || !r.data.length) {
+        setBusy(false);
+        setMsg('Delete was blocked by the database (no permission). Run supabase-setup.sql in Supabase SQL Editor (see README).', 'err');
+        return;
+      }
+
+      removeStorageFiles(null);
       mySlide = null;
+      pendingFile = null; pendingInfo = null;
+      profilePreview.hidden = true; profilePreviewWrap.hidden = true;
       renderUI();
-      setMsg('Bike removed.', 'ok');
-      setTimeout(() => setMsg(''), 2000);
+      setMsg('Bike slide deleted.', 'ok');
+      setTimeout(() => setMsg(''), 2500);
     }
 
     function cleanText(t, n) { return String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
@@ -482,6 +561,7 @@
         profileFile.value = '';
         hideProgress();
         setBusy(false);
+        renderUI();
         setMsg('Cancelled.');
       });
       profileRetry.addEventListener('click', () => profileFile.click());

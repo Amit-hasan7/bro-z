@@ -79,18 +79,20 @@
                   <p id="profileBikeSocials"></p>
                 </div>
                 <div class="profileBikeActions">
-                  <button class="profileRemoveBike" id="profileRemoveBike" type="button">Delete photo</button>
-                  <button class="profileCancelRemove" id="profileCancelRemove" type="button" hidden>Cancel</button>
+                  <button class="profileRemoveBike" id="profileRemoveBike" type="button">Delete bike</button>
                 </div>
               </div>
+            </div>
 
+            <!-- bike details + photo upload: এই অংশ সবসময় ব্যবহারযোগ্য (প্রথমবার আপলোডেও) -->
+            <div class="profileBikeEditor" id="profileBikeEditor" hidden>
               <label class="profileField">
                 <span class="profileFieldLabel">Bike model</span>
                 <input id="profileBikeModelInput" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Yamaha R15">
               </label>
               <label class="profileField">
                 <span class="profileFieldLabel">Year</span>
-                <input id="profileBikeYearInput" type="text" maxlength="4" autocomplete="off" placeholder="e.g. 2023">
+                <input id="profileBikeYearInput" type="text" maxlength="4" inputmode="numeric" autocomplete="off" placeholder="e.g. 2023">
               </label>
               <label class="profileField">
                 <span class="profileFieldLabel">Engine</span>
@@ -101,7 +103,7 @@
                 <textarea id="profileBikeNoteInput" rows="2" maxlength="200" autocomplete="off" placeholder="Anything you want to share…"></textarea>
               </label>
 
-              <label class="profileDrop" id="profileDrop">Replace photo
+              <label class="profileDrop" id="profileDrop"><span id="profileDropText">Choose photo</span>
                 <input id="profileFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
               </label>
               <div class="profileProgress" id="profileProgress" hidden>
@@ -117,6 +119,7 @@
               </div>
 
               <button class="profilePrimary" id="profileUploadBike" type="button" disabled>Upload bike photo</button>
+              <p class="profileNote">“Save profile” below also saves the bike model, year, engine and note.</p>
             </div>
           </fieldset>
         </div>
