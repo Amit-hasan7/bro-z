@@ -11,6 +11,7 @@
     const profileInitial = $('profileInitial');
     const profileName = $('profileName');
     const profileUsername = $('profileUsername');
+    const profileWelcome = $('profileWelcome');
     const profileDisplayName = $('profileDisplayName');
     const profileBio = $('profileBio');
     const socialInputs = $('socialInputs');
@@ -431,6 +432,13 @@
       }
 
       me = data.session.user;
+
+      // নতুন সাইন-আপের পর একবার স্বাগত বার্তা
+      if (profileWelcome && new URLSearchParams(location.search).get('welcome') === '1') {
+        profileWelcome.hidden = false;
+        try { history.replaceState(null, '', location.pathname); } catch (err) { /* ignore */ }
+      }
+
       loadData();
 
       profileAddLink.addEventListener('click', () => {

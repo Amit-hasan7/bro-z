@@ -6,8 +6,6 @@
 
   const authForm = $('authForm');
   const authTabs = $('authTabs');
-  const authNote = $('authNote');
-  const authDone = $('authDone');
   const authTitle = $('authTitle');
   const authSub = $('authSub');
   const tabSignIn = $('tabSignIn');
@@ -19,18 +17,8 @@
   const submitBtn = $('authSubmit');
   const eyeBtn = $('authEye');
   const msgEl = $('authMsg');
-  const signedName = $('signedName');
-  const signedOutBtn = $('signedOut');
 
-  const sb = (window.supabase && HM.SUPABASE_URL && HM.SUPABASE_ANON_KEY)
-    ? window.supabase.createClient(HM.SUPABASE_URL, HM.SUPABASE_ANON_KEY, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: false
-        }
-      })
-    : null;
+  const sb = window.HMSB || null;
 
   let mode = 'signin';
   let busy = false;
@@ -38,6 +26,11 @@
   function setMsg(text, kind) {
     msgEl.textContent = text || '';
     msgEl.className = 'authMsg' + (kind ? ' ' + kind : '');
+  }
+
+  function nextTarget() {
+    const raw = new URLSearchParams(location.search).get('next');
+    return HM.safeNext ? HM.safeNext(raw) : 'index.html';
   }
 
   function setMode(next) {
@@ -69,39 +62,13 @@
       : (mode === 'signup' ? 'Create account' : 'Sign in');
   }
 
-  function usernameOf(user) {
-    const meta = (user && user.user_metadata) || {};
-    return HM.normalizeUsername(meta.username || meta.display_name || ((user && user.email) || '').split('@')[0]);
-  }
-
-  function showSignedIn(user) {
-    const name = usernameOf(user);
-    signedName.textContent = name ? '@' + name : 'your account';
-    authForm.hidden = true;
-    authTabs.hidden = true;
-    authNote.hidden = true;
-    authDone.hidden = false;
-    authTitle.textContent = 'You’re signed in';
-    authSub.textContent = 'Your session is saved on this device.';
-    setMsg('');
-  }
-
-  function showSignedOut() {
-    authDone.hidden = true;
-    authForm.hidden = false;
-    authTabs.hidden = false;
-    authNote.hidden = false;
-    setMode('signin');
-    usernameInput.focus();
-  }
-
   tabSignIn.addEventListener('click', () => setMode('signin'));
   tabSignUp.addEventListener('click', () => setMode('signup'));
 
   eyeBtn.addEventListener('click', () => {
     const show = passwordInput.type === 'password';
     passwordInput.type = show ? 'text' : 'password';
-    confirmInput.type = show ? 'text' : 'password';
+    if (!confirmWrap.hidden) confirmInput.type = show ? 'text' : 'password';
     eyeBtn.textContent = show ? 'Hide' : 'Show';
     eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
   });
@@ -166,37 +133,29 @@
           setMsg('Account created, but email confirmation is still ON in Supabase. Turn it OFF in Authentication → Sign In / Providers → Email.', 'err');
           return;
         }
-      } else {
-        const { error } = await sb.auth.signInWithPassword({
-          email: HM.usernameToEmail(username),
-          password: password
-        });
 
-        if (error) {
-          setMsg(HM.friendlyAuthError(error), 'err');
-          return;
-        }
+        // নতুন রাইডার আগে নিজের নাম ও বাইক সেট করবে
+        setMsg('Success! Let’s set up your profile…', 'ok');
+        location.replace('profile.html?welcome=1');
+        return;
       }
 
-      setMsg('Success! Taking you to your account…', 'ok');
-      const next = HM.safeNext(new URLSearchParams(location.search).get('next'));
-      location.replace(next + '?welcome=1');
+      const { error } = await sb.auth.signInWithPassword({
+        email: HM.usernameToEmail(username),
+        password: password
+      });
+
+      if (error) {
+        setMsg(HM.friendlyAuthError(error), 'err');
+        return;
+      }
+
+      setMsg('Success! Taking you in…', 'ok');
+      location.replace(nextTarget());
     } catch (err) {
       setMsg(HM.friendlyAuthError(err), 'err');
     } finally {
       setBusy(false);
-    }
-  });
-
-  signedOutBtn.addEventListener('click', async () => {
-    if (!sb) return;
-    signedOutBtn.disabled = true;
-    try {
-      await sb.auth.signOut();
-    } finally {
-      signedOutBtn.disabled = false;
-      showSignedOut();
-      setMsg('Signed out.', 'ok');
     }
   });
 
@@ -211,20 +170,27 @@
       const { data, error } = await sb.auth.getSession();
       if (error) setMsg(HM.friendlyAuthError(error), 'err');
       if (data && data.session) {
-        const next = HM.safeNext(new URLSearchParams(location.search).get('next'));
-        setMsg('You’re already signed in. Going to your account…', 'ok');
-        location.replace(next + '?welcome=1');
+        setMsg('You’re already signed in. Taking you in…', 'ok');
+        location.replace(nextTarget());
         return;
       }
     } catch (err) {
       setMsg(HM.friendlyAuthError(err), 'err');
     }
 
+    // অন্য ট্যাবে লগইন হলে এই পেজও ভিতরে চলে যাবে
     sb.auth.onAuthStateChange((event, session) => {
-      if (session) showSignedIn(session.user);
-      else if (event === 'SIGNED_OUT') showSignedOut();
+      if (event === 'SIGNED_IN' && session) location.replace(nextTarget());
     });
   }
+
+  // ব্রাউজারের Back/Forward cache থেকে ফিরে এলে সেশন আবার যাচাই
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted || !sb) return;
+    sb.auth.getSession().then(({ data }) => {
+      if (data && data.session) location.replace(nextTarget());
+    });
+  });
 
   init();
 })();

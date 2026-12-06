@@ -215,34 +215,6 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
   color:#767b84;
 }
 
-.authBack{
-  margin-top:10px;
-  text-align:center;
-  font-size:12.5px;
-}
-.authBack a{color:#5b6069;text-decoration:none}
-.authBack a:hover{color:#1d222b;text-decoration:underline}
-
-.authDone{
-  margin-top:18px;
-  display:grid;
-  gap:14px;
-  font-size:14px;
-  line-height:1.5;
-  color:#4b4f57;
-}
-.authDone b{color:#1d222b;font-weight:600}
-.authDoneActions{display:grid;gap:8px}
-
-.authGhost{
-  height:44px;
-  border-radius:99px;
-  background:#fff;
-  font-size:14px;
-  font-weight:560;
-  box-shadow:0 1px 7px rgba(20,20,30,.13);
-}
-
 .authArt{
   display:grid;
   justify-items:center;

@@ -13,7 +13,7 @@
 </head>
 <body>
   <main class="authShell">
-    <a class="authBrand" href="index.html">HalvenMotos<sup>®</sup></a>
+    <span class="authBrand">HalvenMotos<sup>®</sup></span>
 
     <div class="authLayout">
       <section class="authCard" aria-labelledby="authTitle">
@@ -47,16 +47,6 @@
         </form>
 
         <p class="authNote" id="authNote">Usernames use 3–20 letters, numbers or underscores. No email needed.</p>
-
-        <div class="authDone" id="authDone" hidden>
-          <p>You’re already signed in as <b id="signedName"></b>.</p>
-          <div class="authDoneActions">
-            <a class="authSubmit" id="signedContinue" href="index.html?account=1">Continue to my account</a>
-            <button class="authGhost" id="signedOut" type="button">Sign out</button>
-          </div>
-        </div>
-
-        <p class="authBack"><a href="index.html">← Back to HalvenMotos</a></p>
       </section>
 
       <aside class="authArt" aria-hidden="true">
@@ -70,6 +60,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
   <script src="js/login.js"></script>
 </body>
 </html>
