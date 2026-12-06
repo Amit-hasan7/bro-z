@@ -7,8 +7,6 @@
     const SUPABASE_URL = HM.SUPABASE_URL || '';
     const SUPABASE_ANON_KEY = HM.SUPABASE_ANON_KEY || '';
     const SLIDES_BUCKET = 'bike-slides';
-    const MIN_UPLOAD_W = 1780;
-    const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
     const BUILTIN = 6;
     const USER_COLORS = ['#7a3b1d', '#1f6f5c', '#6b2d8c', '#8a2f3d', '#205a8a', '#4d5a16', '#8a5a12', '#2f4f6f'];
 
@@ -1115,7 +1113,13 @@
     const acctDisplay = document.getElementById('acctDisplay');
     const acctBike = document.getElementById('acctBike');
     const acctFile = document.getElementById('acctFile');
+    const acctProgress = document.getElementById('acctProgress');
+    const acctBar = document.getElementById('acctBar');
+    const acctStage = document.getElementById('acctStage');
+    const acctCancel = document.getElementById('acctCancel');
+    const acctPreviewWrap = document.getElementById('acctPreviewWrap');
     const acctPreview = document.getElementById('acctPreview');
+    const acctRetry = document.getElementById('acctRetry');
     const acctMsg = document.getElementById('acctMsg');
     const acctUpload = document.getElementById('acctUpload');
     const acctRemove = document.getElementById('acctRemove');
@@ -1268,7 +1272,7 @@
         acctHint.textContent = 'The account system is not set up yet. Add your Supabase URL and anon key in js/config.js.';
       } else {
         acctSignIn.hidden = !!me;
-        acctHint.textContent = 'Sign in or create an account to add your own bike photo as a slide on this site.';
+        acctHint.textContent = 'Sign in or create an account to add your own bike photo. Any photo works — the background is removed automatically on your device.';
         updateAcctUI();
       }
     }
@@ -1280,51 +1284,98 @@
 
     // Username/password auth is handled on login.html.
 
-    // ===== ছবি যাচাই: PNG ফাইল, ৮ MB এর মধ্যে, কমপক্ষে ১৭৮০px চওড়া, ব্যাকগ্রাউন্ড স্বচ্ছ (transparent) =====
-    async function validatePng(file) {
-      if (!file) return { ok: false, msg: 'Choose a PNG file first.' };
-      if (file.size > MAX_UPLOAD_BYTES) return { ok: false, msg: 'The file is too large. Maximum size is 8 MB.' };
-      const head = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-      const sig = [137, 80, 78, 71, 13, 10, 26, 10];
-      if (file.type !== 'image/png' || !sig.every((b, i) => head[i] === b)) return { ok: false, msg: 'Only real PNG files are accepted (not JPG, WebP or screenshots saved as another format).' };
+    // ===== ছবি প্রস্তুত: ব্যাকগ্রাউন্ড সরানো, ট্রিম ও সাইটের মাপে ফিট =====
+    let uploadToken = null;
 
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      try { await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }); }
-      catch (err) { URL.revokeObjectURL(url); return { ok: false, msg: 'This image could not be read.' }; }
+    function setUploadBusy(busy) {
+      acctDrop.classList.toggle('isBusy', busy);
+      acctFile.disabled = busy;
+      acctUpload.disabled = busy || !pendingFile;
+      acctCancel.hidden = !busy;
+    }
 
-      const w = img.naturalWidth, h = img.naturalHeight;
-      if (w < MIN_UPLOAD_W) { URL.revokeObjectURL(url); return { ok: false, msg: 'The image is ' + w + ' px wide. At least ' + MIN_UPLOAD_W + ' px width is required.' }; }
+    function showProgress(label, pct, indeterminate) {
+      acctProgress.hidden = false;
+      acctStage.textContent = label;
+      if (indeterminate || typeof pct !== 'number') {
+        acctBar.classList.add('isIndeterminate');
+        acctBar.style.width = '';
+      } else {
+        acctBar.classList.remove('isIndeterminate');
+        acctBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
+      }
+    }
 
-      const k = Math.min(1, 480 / w), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
-      const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-      const cx = c.getContext('2d'); cx.drawImage(img, 0, 0, cw, ch);
-      const d = cx.getImageData(0, 0, cw, ch).data;
-      let clear = 0, solid = 0;
-      for (let i = 3; i < d.length; i += 4) { if (d[i] < 16) clear++; else if (d[i] > 240) solid++; }
-      const total = cw * ch;
-      const bx = Math.max(2, Math.round(cw * 0.08)), by = Math.max(2, Math.round(ch * 0.08));
-      const corner = (x0, y0) => {
-        let t = 0;
-        for (let y = y0; y < y0 + by; y++) for (let x = x0; x < x0 + bx; x++) if (d[(y * cw + x) * 4 + 3] < 16) t++;
-        return t / (bx * by);
-      };
-      const clearCorners = [corner(0, 0), corner(cw - bx, 0), corner(0, ch - by), corner(cw - bx, ch - by)].filter(v => v >= 0.9).length;
-      if (clear / total < 0.08 || clearCorners < 3) { URL.revokeObjectURL(url); return { ok: false, msg: 'Background not removed. Upload a PNG with a transparent background (remove the background first).' }; }
-      if (solid / total < 0.02) { URL.revokeObjectURL(url); return { ok: false, msg: 'The image looks empty. Make sure your bike is visible.' }; }
-      return { ok: true, url, img, w, h };
+    function hideProgress() {
+      acctProgress.hidden = true;
+      acctBar.classList.remove('isIndeterminate');
+      acctBar.style.width = '0%';
+      acctCancel.hidden = true;
     }
 
     async function onPickFile() {
-      if (pendingInfo && pendingInfo.url) URL.revokeObjectURL(pendingInfo.url);
-      pendingFile = null; pendingInfo = null; acctUpload.disabled = true; acctPreview.hidden = true;
+      if (pendingInfo && pendingInfo.previewUrl) URL.revokeObjectURL(pendingInfo.previewUrl);
+      if (uploadToken) uploadToken.cancelled = true;
+      pendingFile = null; pendingInfo = null;
+      acctUpload.disabled = true;
+      acctPreview.hidden = true; acctPreviewWrap.hidden = true;
       const f = acctFile.files && acctFile.files[0];
-      if (!f) { setMsg(''); return; }
-      setMsg('Checking your image…');
-      let r; try { r = await validatePng(f); } catch (err) { r = { ok: false, msg: 'This image could not be checked.' }; }
-      if (!r.ok) { setMsg(r.msg, 'err'); acctFile.value = ''; return; }
-      pendingFile = f; pendingInfo = r; acctPreview.src = r.url; acctPreview.hidden = false;
-      acctUpload.disabled = false; setMsg('Looks good: ' + r.w + ' × ' + r.h + ' px with a transparent background.', 'ok');
+      if (!f) { setMsg(''); hideProgress(); setUploadBusy(false); return; }
+      if (!window.HMBG || typeof window.HMBG.prepareBikePhoto !== 'function') {
+        setMsg('The background remover is not available. Reload the page and try again.', 'err');
+        acctFile.value = '';
+        return;
+      }
+
+      const token = { cancelled: false };
+      uploadToken = token;
+      setMsg('');
+      setUploadBusy(true);
+      showProgress('Preparing your photo…', null, true);
+
+      const stages = {
+        prepare: 'Preparing your photo…',
+        local: 'Removing background…',
+        ai: 'Removing background…',
+        fit: 'Finishing…'
+      };
+
+      try {
+        const result = await window.HMBG.prepareBikePhoto(f, {
+          token,
+          onStage: stage => {
+            if (token.cancelled) return;
+            showProgress(stages[stage] || 'Working…', null, true);
+          },
+          onProgress: pct => {
+            if (token.cancelled) return;
+            if (pct >= 100) showProgress('Removing background…', null, true);
+            else showProgress('Downloading the one-time model (~80 MB)… ' + Math.round(pct) + '%', pct, false);
+          }
+        });
+
+        if (token.cancelled) { URL.revokeObjectURL(result.previewUrl); return; }
+        pendingFile = result.blob;
+        pendingInfo = result;
+        acctPreview.src = result.previewUrl;
+        acctPreview.hidden = false;
+        acctPreviewWrap.hidden = false;
+        hideProgress();
+        setUploadBusy(false);
+        acctUpload.disabled = false;
+        const how = result.engine === 'transparent' ? 'Already transparent' : 'Background removed';
+        setMsg(how + ' · ' + result.width + ' × ' + result.height + ' px. Looks good.', 'ok');
+      } catch (err) {
+        if (err && err.code === 'cancelled') {
+          hideProgress(); setUploadBusy(false); setMsg('Cancelled.');
+          return;
+        }
+        console.error('Photo preparation failed', err);
+        hideProgress();
+        setUploadBusy(false);
+        acctFile.value = '';
+        setMsg((err && err.message) || 'That photo could not be prepared. Try another one.', 'err');
+      }
     }
 
     // ===== আপলোড, বদল ও মুছে ফেলা =====
@@ -1338,7 +1389,7 @@
         user_id: me.id,
         name: cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider',
         bike: cleanText(acctBike.value, 30) || null,
-        image_path: path, width: pendingInfo.w, height: pendingInfo.h, updated_at: new Date().toISOString()
+        image_path: path, width: pendingInfo.width, height: pendingInfo.height, updated_at: new Date().toISOString()
       };
       const res = await sb.from('slides').upsert(row, { onConflict: 'user_id' }).select().single();
       if (res.error) { setMsg('Could not save your slide: ' + res.error.message, 'err'); acctUpload.disabled = false; return; }
@@ -1346,7 +1397,7 @@
       if (move) { pos = move.to; move = null; settled = true; }
       const idx = applySlideRecord(myRecord);
       textures[idx] = processCustomBike(pendingInfo.img, true);
-      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; setMsg('');
+      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; acctPreviewWrap.hidden = true; setMsg('');
       updateAcctUI(); closeAcct(); goToIndex(idx);
     }
 
@@ -1378,6 +1429,15 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
       acctSignIn.addEventListener('click', () => { location.href = 'login.html'; });
       acctFile.addEventListener('change', onPickFile);
+      acctRetry.addEventListener('click', () => { acctFile.click(); });
+      acctCancel.addEventListener('click', () => {
+        if (uploadToken) uploadToken.cancelled = true;
+        uploadToken = null;
+        acctFile.value = '';
+        hideProgress();
+        setUploadBusy(false);
+        setMsg('Cancelled.');
+      });
       acctUpload.addEventListener('click', uploadSlide);
       acctRemove.addEventListener('click', removeSlide);
       acctSignOut.addEventListener('click', async () => {

@@ -279,6 +279,9 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
   color:rgba(255,255,255,.62);
 }
 
+.authFoot a{color:inherit;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.3)}
+.authFoot a:hover{border-color:currentColor}
+
 @media (max-width:860px){
   .authLayout{grid-template-columns:minmax(0,440px)}
   .authArt{display:none}

@@ -40,6 +40,7 @@
     <!-- সার্চ বক্স: mead, taswaf, himal, jihad, omor লিখলে সেই বাইকে যাবে -->
     <div class="searchBox">
       <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
+      <a class="srcLink" href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source</a>
     </div>
 
     <!-- অ্যাকাউন্ট বাটন: লগআউট হলে login.html এ যায়, লগইন থাকলে প্রথম অক্ষর দেখায় -->
@@ -83,10 +84,11 @@
       <h3 class="sheetTitle" id="acctTitle">Add your bike to the slides</h3>
 
       <div class="acctGuest" id="acctOut">
-        <p class="storyHint" id="acctHint">Sign in or create an account to add your own bike photo as a slide on this site.</p>
+        <p class="storyHint" id="acctHint">Sign in or create an account to add your own bike photo. Any photo works — the background is removed automatically on your device.</p>
         <div class="storyActions">
           <button class="primary" id="acctSignIn" type="button">Sign in / Create account</button>
         </div>
+        <p class="acctRules">Background removal runs in your browser. <a href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source code</a></p>
       </div>
 
       <div class="acctForm" id="acctIn" hidden>
@@ -100,11 +102,21 @@
         <label class="acctField">Bike model (optional)
           <input id="acctBike" type="text" maxlength="30" autocomplete="off">
         </label>
-        <label class="acctDrop" id="acctDrop">Choose your PNG photo
-          <input id="acctFile" type="file" accept="image/png" hidden>
+        <label class="acctDrop" id="acctDrop">Choose a photo
+          <input id="acctFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
         </label>
-        <img class="acctPreview" id="acctPreview" alt="Preview" hidden>
-        <p class="acctRules">PNG only · background must be removed (transparent) · at least 1780 px wide · max 8 MB</p>
+        <div class="acctProgress" id="acctProgress" hidden>
+          <div class="acctBarTrack"><span class="acctBar" id="acctBar"></span></div>
+          <div class="acctProgressRow">
+            <span id="acctStage">Preparing…</span>
+            <button class="acctLink" id="acctCancel" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="acctPreviewWrap" id="acctPreviewWrap" hidden>
+          <img class="acctPreview" id="acctPreview" alt="Background removed preview">
+          <button class="acctLink" id="acctRetry" type="button">Choose another photo</button>
+        </div>
+        <p class="acctRules">JPG, PNG or WebP · background removed on your device (first time downloads a ~80 MB model) · nothing is uploaded until you press Upload · <a href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source</a></p>
         <p class="acctMsg" id="acctMsg"></p>
         <div class="storyActions">
           <button class="primary" id="acctUpload" type="button" disabled>Upload &amp; add slide</button>
@@ -139,8 +151,9 @@
     </div>
   </div>
 
-  <!-- JavaScript শুরু: কনফিগ, ক্যারোসেল, সার্চ, অ্যানিমেশন ও স্টোরি শেয়ারের কোড -->
+  <!-- JavaScript শুরু: কনফিগ, ব্যাকগ্রাউন্ড রিমুভার, ক্যারোসেল, সার্চ, অ্যানিমেশন ও স্টোরি শেয়ারের কোড -->
   <script src="js/config.js"></script>
+  <script src="js/bg-remove.js"></script>
   <script src="js/script.js"></script>
 </body>
 </html>

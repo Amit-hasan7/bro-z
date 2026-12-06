@@ -10,6 +10,7 @@ login.html          sign in / sign up page
 css/style.css       carousel styles
 css/auth.css        login page styles
 js/config.js        Supabase URL/key + shared username helpers
+js/bg-remove.js     on-device background removal + auto-fit
 js/script.js        carousel + upload logic
 js/login.js         login page logic
 images/             local bike PNGs
@@ -171,6 +172,41 @@ username  →  username@halvenmotos.local
 
 ---
 
+## 3b. Background removal
+
+Riders upload an ordinary photo. `js/bg-remove.js` removes the background **in the browser**
+and auto-fits the result to the site’s 1780 × 960 bike box before upload. No API key, no
+serverless function, and the photo is only sent to Supabase when the rider presses Upload.
+
+How a photo is processed:
+
+1. **Decode** the file (JPG/PNG/WebP, max 25 MB), apply phone EXIF rotation, and downscale the
+   long edge to 2048 px.
+2. **Fast paths**, used before any model download:
+   - already transparent (alpha present) → keep it as-is;
+   - border is ≥98% uniform white → local flood-fill removes the background.
+3. **AI fallback** for real photos: `@imgly/background-removal@1.7.0` with the `isnet_fp16`
+   model (~80 MB, one-time download, cached by the browser). The library is loaded from
+   jsDelivr at runtime and the model from `staticimgly.com`.
+4. **Trim + fit**: alpha bounds are cropped, a 1% margin is kept, and the cutout is scaled into
+   the box without stretching. The output is a PNG under 8 MB. No shadow is baked in; the
+   renderer adds it.
+
+Notes:
+
+- Output is stored at `<user_id>/bike.png`, same as before. No schema or bucket changes.
+- Model files are cached, so later uploads do not re-download them.
+- First use needs internet access for the library + model. If the CDN is blocked, the upload
+  shows an error and the rider can retry; the rest of the site still works.
+- The site does **not** set COOP/COEP headers, so WASM runs single-threaded (slower but
+  compatible with the existing cross-origin bike sprite and fonts). Do not add those headers
+  just for this feature.
+- `@imgly/background-removal` is **AGPL-3.0**. This repository is public and the pages link to
+  [the source](https://github.com/Amit-hasan7/bro-z), which keeps the network-use requirement
+  satisfied. If you ever make the repo private, you must comply with AGPL another way.
+
+---
+
 ## 4. Vercel
 
 1. Commit and push:
@@ -207,6 +243,10 @@ No Vercel environment variables are needed. The anon key lives in `js/config.js`
 | Upload fails with 403 | Storage policies or bucket missing; re-run 2c |
 | Community slides never appear | Run the anon/authenticated SELECT grants |
 | Account button always opens login | Session not detected; check `js/config.js` URL/key and hard-refresh |
+| “The background remover could not load” | The jsDelivr/CDN download was blocked; check the connection and retry |
+| Background removal is slow | First run downloads the ~80 MB model; later runs use the browser cache |
+| “The bike in this photo is only … px wide” | The cutout is too small for the slide; use a closer or higher-resolution photo |
+| HEIC upload rejected | iPhone HEIC is not decoded here; export the photo as JPG first |
 
 ## 6. Security
 
