@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="auth-pending">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -14,8 +14,18 @@
   <link rel="preload" href="https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2" as="font" type="font/woff2" crossorigin>
   <!-- ফাইলের গঠন: ১) css/style.css = ডিজাইন  ২) <body> = পেজের কাঠামো  ৩) js/config.js + js/script.js = কনফিগ ও কাজকর্ম -->
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/gate.css">
 </head>
 <body>
+  <!-- সেশন যাচাই না হওয়া পর্যন্ত এই স্ক্রিন দেখানো হয়; লগইন না থাকলে login.html এ পাঠানো হয় -->
+  <div class="authGate" id="authGate" role="status" aria-live="polite">
+    <div class="authGateCard">
+      <p class="authGateBrand">HalvenMotos<sup>®</sup></p>
+      <span class="authGateSpinner" aria-hidden="true"></span>
+      <p class="authGateText" id="authGateText">Checking your session…</p>
+      <button class="authGateRetry" id="authGateRetry" type="button" hidden>Try again</button>
+    </div>
+  </div>
   <!-- মূল পেজ: পুরো স্ক্রিন জুড়ে বাইক ক্যারোসেল। "pending" ক্লাস লোড শেষ হলে JS সরিয়ে দেয় -->
   <main class="hero pending" id="hero" aria-roledescription="carousel" aria-label="HalvenMotos paint colours">
     <!-- উপরের ডট প্যাটার্ন (শুধু সাজসজ্জা) -->
@@ -69,10 +79,10 @@
       <div class="panelHead">
         <div class="panelTitleRow">
           <h2 class="panelTitle" id="specTitle">Bike Spec Details</h2>
-          <a class="socialLink" id="socialLink" target="_blank" rel="noopener noreferrer nofollow" hidden></a>
         </div>
         <button class="specsButton" id="specsBtn" type="button">View Full Specs</button>
       </div>
+      <div class="socialLinks" id="socialLinks" aria-label="Rider social links" hidden></div>
       <ul class="specList" id="specList"></ul>
     </section>
 
@@ -80,59 +90,7 @@
     <p class="sr-only" id="live" aria-live="polite"></p>
   </main>
 
-  <!-- অ্যাকাউন্ট পপআপ: লগইন থাকলে নিজের বাইকের PNG আপলোডের ফর্ম, লগআউট হলে Sign in বাটন -->
-  <div class="acctModal" id="acctModal" role="dialog" aria-modal="true" aria-label="Account" hidden>
-    <div class="storyCard">
-      <button class="storyClose" id="acctClose" type="button" aria-label="Close">×</button>
-      <h3 class="sheetTitle" id="acctTitle">Add your bike to the slides</h3>
-
-      <div class="acctGuest" id="acctOut">
-        <p class="storyHint" id="acctHint">Sign in or create an account to add your own bike photo. Any photo works — the background is removed automatically on your device.</p>
-        <div class="storyActions">
-          <button class="primary" id="acctSignIn" type="button">Sign in / Create account</button>
-        </div>
-        <p class="acctRules">Background removal runs in your browser. <a href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source code</a></p>
-      </div>
-
-      <div class="acctForm" id="acctIn" hidden>
-        <div class="acctUser">
-          <span class="acctInitial" id="acctInitial" aria-hidden="true">?</span>
-          <div><b id="acctName"></b><span id="acctEmail"></span></div>
-        </div>
-        <label class="acctField">Name shown on your slide
-          <input id="acctDisplay" type="text" maxlength="20" autocomplete="off">
-        </label>
-        <label class="acctField">Bike model (optional)
-          <input id="acctBike" type="text" maxlength="30" autocomplete="off">
-        </label>
-        <label class="acctField">Social profile link (optional)
-          <input id="acctSocial" type="text" maxlength="200" inputmode="url" autocomplete="url" placeholder="instagram.com/yourname">
-        </label>
-        <label class="acctDrop" id="acctDrop">Choose a photo
-          <input id="acctFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-        </label>
-        <div class="acctProgress" id="acctProgress" hidden>
-          <div class="acctBarTrack"><span class="acctBar" id="acctBar"></span></div>
-          <div class="acctProgressRow">
-            <span id="acctStage">Preparing…</span>
-            <button class="acctLink" id="acctCancel" type="button">Cancel</button>
-          </div>
-        </div>
-        <div class="acctPreviewWrap" id="acctPreviewWrap" hidden>
-          <img class="acctPreview" id="acctPreview" alt="Background removed preview">
-          <button class="acctLink" id="acctRetry" type="button">Choose another photo</button>
-        </div>
-        <p class="acctRules">JPG, PNG or WebP · background removed on your device (first time downloads a ~80 MB model) · nothing is uploaded until you press Upload · <a href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source</a></p>
-        <p class="acctMsg" id="acctMsg"></p>
-        <div class="storyActions">
-          <button class="primary" id="acctUpload" type="button" disabled>Upload &amp; add slide</button>
-          <button id="acctSave" type="button" hidden>Save details</button>
-          <button id="acctRemove" type="button" hidden>Remove my slide</button>
-          <button id="acctSignOut" type="button">Sign out</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <!-- প্রোফাইল পেজে নিজের নাম, সোশ্যাল লিংক ও বাইক সম্পাদনা করা হয় -->
 
   <!-- "View Full Specs" চাপলে খোলা পূর্ণ স্পেক শিট (বর্তমান বাইকের সব তথ্য) -->
   <div class="specModal" id="specModal" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
@@ -160,6 +118,8 @@
 
   <!-- JavaScript শুরু: কনফিগ, ব্যাকগ্রাউন্ড রিমুভার, ক্যারোসেল, সার্চ, অ্যানিমেশন ও স্টোরি শেয়ারের কোড -->
   <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth-gate.js"></script>
   <script src="js/social.js"></script>
   <script src="js/bg-remove.js"></script>
   <script src="js/script.js"></script>

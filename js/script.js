@@ -1029,7 +1029,7 @@
 
     const specList = document.getElementById('specList');
     const specTitle = document.getElementById('specTitle');
-    const socialLink = document.getElementById('socialLink');
+    const socialLinksEl = document.getElementById('socialLinks');
     const specModal = document.getElementById('specModal');
     const sheetTag = document.getElementById('sheetTag');
     const sheetTitle = document.getElementById('sheetTitle');
@@ -1037,24 +1037,25 @@
     const sheetNote = document.getElementById('sheetNote');
     let shownSpec = -1;
 
-    // কমিউনিটি স্লাইডের সোশ্যাল লোগো: লিংক থাকলে আইকন, না থাকলে সম্পূর্ণ লুকানো
+    // কমিউনিটি স্লাইডের সোশ্যাল লোগো: একাধিক লিংক থাকলে সবগুলো আইকন
     function renderSocial(idx) {
-      const meta = window.HMSocial && SLIDES[idx] ? window.HMSocial.info(SLIDES[idx].social) : null;
-      if (!meta) {
-        socialLink.hidden = true;
-        socialLink.removeAttribute('href');
-        socialLink.removeAttribute('title');
-        socialLink.removeAttribute('aria-label');
-        socialLink.removeAttribute('data-platform');
-        socialLink.innerHTML = '';
-        return;
-      }
-      socialLink.hidden = false;
-      socialLink.href = meta.url;
-      socialLink.dataset.platform = meta.id;
-      socialLink.title = 'Open ' + meta.name + ' profile';
-      socialLink.setAttribute('aria-label', 'Open ' + meta.name + ' profile');
-      socialLink.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + meta.path + '"/></svg>';
+      const links = (SLIDES[idx] && Array.isArray(SLIDES[idx].socials)) ? SLIDES[idx].socials : [];
+      socialLinksEl.innerHTML = '';
+      links.forEach(raw => {
+        const meta = window.HMSocial && window.HMSocial.info(raw);
+        if (!meta) return;
+        const a = document.createElement('a');
+        a.className = 'socialLink';
+        a.href = meta.url;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+        a.dataset.platform = meta.id;
+        a.title = 'Open ' + meta.name + ' profile';
+        a.setAttribute('aria-label', 'Open ' + meta.name + ' profile');
+        a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + meta.path + '"/></svg>';
+        socialLinksEl.appendChild(a);
+      });
+      socialLinksEl.hidden = !socialLinksEl.childElementCount;
     }
 
     // প্যানেলে এই স্লাইডের বাইকের নাম ও ৬টি স্পেক বসানো; accent রং স্লাইডের রং থেকে নেওয়া
@@ -1110,9 +1111,10 @@
       return (b.story || []).map(k => [b.specs[k][2], b.specs[k][1]]);
     }
 
-    // ===== অ্যাকাউন্ট ও কমিউনিটি স্লাইড =====
-    // ব্যবহারকারী username/password দিয়ে লগইন করে PNG আপলোড করলে সেটা সবার জন্য নতুন স্লাইড হয়ে যায়
-    let sb = null, me = null, myRecord = null, pendingFile = null, pendingInfo = null;
+    // ===== কমিউনিটি স্লাইড, প্রোফাইল ও সোশ্যাল লিংক =====
+    // লগইন সেশন auth-gate.js থেকে আসে; প্রোফাইল সম্পাদনা profile.html এ
+    let sb = window.HMSB || null;
+    let sessionUser = null;
     const pendingSlides = [];
     const loadingTex = new Set();
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1123,32 +1125,6 @@
     const acctBtn = document.getElementById('acctBtn');
     const acctBtnIcon = document.getElementById('acctBtnIcon');
     const acctBtnInitial = document.getElementById('acctBtnInitial');
-    const acctModal = document.getElementById('acctModal');
-    const acctOut = document.getElementById('acctOut');
-    const acctIn = document.getElementById('acctIn');
-    const acctTitle = document.getElementById('acctTitle');
-    const acctHint = document.getElementById('acctHint');
-    const acctSignIn = document.getElementById('acctSignIn');
-    const acctInitial = document.getElementById('acctInitial');
-    const acctName = document.getElementById('acctName');
-    const acctEmail = document.getElementById('acctEmail');
-    const acctDisplay = document.getElementById('acctDisplay');
-    const acctBike = document.getElementById('acctBike');
-    const acctSocial = document.getElementById('acctSocial');
-    const acctFile = document.getElementById('acctFile');
-    const acctProgress = document.getElementById('acctProgress');
-    const acctBar = document.getElementById('acctBar');
-    const acctStage = document.getElementById('acctStage');
-    const acctCancel = document.getElementById('acctCancel');
-    const acctPreviewWrap = document.getElementById('acctPreviewWrap');
-    const acctPreview = document.getElementById('acctPreview');
-    const acctRetry = document.getElementById('acctRetry');
-    const acctMsg = document.getElementById('acctMsg');
-    const acctUpload = document.getElementById('acctUpload');
-    const acctSave = document.getElementById('acctSave');
-    const acctRemove = document.getElementById('acctRemove');
-    const acctSignOut = document.getElementById('acctSignOut');
-    const acctClose = document.getElementById('acctClose');
 
     // লেখা সুরক্ষিত করা: HTML এ বসানোর আগে বিশেষ চিহ্ন এড়ানো, আর ব্যবহারকারীর নাম ছোট ও পরিষ্কার রাখা
     function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -1178,16 +1154,36 @@
       for (let i = BUILTIN; i < SLIDES.length; i++) addWordGroup(i, SLIDES[i].name);
     }
 
-    // ব্যবহারকারীর বাইকের জন্য স্পেক প্যানেলের তথ্য (নাম, বাইক, আকার ইত্যাদি)
-    function userBike(name, bike, rec) {
+    // ব্যবহারকারীর বাইকের জন্য স্পেক প্যানেলের তথ্য (নাম, বাইক, বছর, ইঞ্জিন ইত্যাদি)
+    function userBike(name, bike, rec, profile) {
       const added = rec.created_at ? new Date(rec.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
       const res = (rec.width && rec.height) ? rec.width + ' × ' + rec.height : '—';
-      const social = window.HMSocial ? window.HMSocial.normalizeUrl(rec.social_url) : '';
-      const more = [['Rider', name], ['Bike', bike || 'Not specified'], ['Added', added], ['Image', res + ' px PNG'], ['Source', 'Uploaded by a HalvenMotos visitor']];
-      if (social) more.push(['Social', social]);
+      const year = rec.bike_year ? String(rec.bike_year) : '—';
+      const engine = cleanText(rec.bike_engine, 30) || '—';
+      const note = cleanText(rec.bike_note, 200);
+      const socials = window.HMSocial ? window.HMSocial.normalizeLinks(profile && profile.social_links) : [];
+      const more = [
+        ['Rider', name],
+        ['Bike', bike || 'Not specified'],
+        ['Year', year],
+        ['Engine', engine],
+        ['Added', added],
+        ['Image', res + ' px PNG'],
+        ['Source', 'Uploaded by a HalvenMotos rider']
+      ];
+      if (note) more.splice(4, 0, ['Note', note]);
+      socials.forEach(url => more.push(['Social', url]));
       return {
-        model: bike || (name + '’s bike'), tag: 'Community rider · ' + name,
-        specs: [['seat', 'Rider', name], ['engine', 'Bike', bike || '—'], ['bolt', 'Source', 'Community'], ['gauge', 'Resolution', res], ['pin', 'Added', added], ['weight', 'Format', 'PNG']],
+        model: bike || (name + '’s bike'),
+        tag: 'Community rider · ' + name,
+        specs: [
+          ['seat', 'Rider', name],
+          ['engine', 'Bike', bike || '—'],
+          ['bolt', 'Year', year],
+          ['gauge', 'Engine', engine],
+          ['pin', 'Added', added],
+          ['weight', 'Image', res]
+        ],
         story: [],
         more,
         note: 'The photo and details were added by the rider. HalvenMotos does not verify them.'
@@ -1199,24 +1195,31 @@
     }
 
     // একটি ডাটাবেস রেকর্ড থেকে স্লাইড যোগ করা (আগে থেকে থাকলে সেটাই আপডেট)। স্লাইডের index ফেরত দেয়
-    // refreshImage শুধু নতুন ছবি আপলোডের সময় true — নাম/লিংক বদলালে পুরোনো টেক্সচারই থাকে
+    // refreshImage শুধু নতুন ছবি আপলোডের সময় true — প্রোফাইল বদলালে পুরোনো টেক্সচারই থাকে
     function applySlideRecord(rec, refreshImage) {
-      const name = cleanText(rec.name, 20) || 'Rider', bike = cleanText(rec.bike, 30), url = slideUrl(rec);
-      const social = window.HMSocial ? window.HMSocial.normalizeUrl(rec.social_url) : '';
-      const keys = [name.toLowerCase()].concat(name.toLowerCase().split(' '), bike ? [bike.toLowerCase()] : []).filter(Boolean);
+      const profile = rec.profile || null;
+      const name = cleanText((profile && profile.display_name) || rec.name, 30) || 'Rider';
+      const bike = cleanText(rec.bike, 30);
+      const url = slideUrl(rec);
+      const socials = window.HMSocial ? window.HMSocial.normalizeLinks(profile && profile.social_links) : [];
+      const keys = [name.toLowerCase()]
+        .concat(name.toLowerCase().split(' '), bike ? [bike.toLowerCase()] : [])
+        .concat(rec.bike_year ? [String(rec.bike_year)] : [])
+        .concat(rec.bike_engine ? [String(rec.bike_engine).toLowerCase()] : [])
+        .filter(Boolean);
       const idx = SLIDES.findIndex(x => x.userId === rec.user_id);
       if (idx >= 0) {
-        SLIDES[idx].name = name; SLIDES[idx].social = social;
+        SLIDES[idx].name = name; SLIDES[idx].socials = socials;
         if (refreshImage) { SLIDES[idx].url = url; textures[idx] = undefined; loadingTex.delete(idx); }
-        BIKES[idx] = userBike(name, bike, rec); STORY_WORDS[idx] = name; SEARCH_KEYS[idx] = keys;
+        BIKES[idx] = userBike(name, bike, rec, profile); STORY_WORDS[idx] = name; SEARCH_KEYS[idx] = keys;
         addWordGroup(idx, name);
         if (shownSpec === idx) renderSpecs(idx);
         return idx;
       }
       const i = SLIDES.length;
-      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, social });
+      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, socials });
       COUNT = SLIDES.length;
-      TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
+      TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec, profile)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
       addWordGroup(i, name);
       return i;
     }
@@ -1230,18 +1233,23 @@
       while (pendingSlides.length) applySlideRecord(pendingSlides.shift());
     }
 
-    // সবার আপলোড করা স্লাইড ডাটাবেস থেকে আনা (সর্বশেষ ৪০টি)
+    // সবার আপলোড করা স্লাইড ও প্রোফাইল ডাটাবেস থেকে আনা (সর্বশেষ ৪০টি)
     async function loadCommunity() {
       if (!sb) return;
-      const base = 'user_id,name,bike,image_path,width,height,created_at,updated_at';
+      const slideCols = 'user_id,name,bike,bike_year,bike_engine,bike_note,image_path,width,height,created_at,updated_at';
       try {
-        let res = await sb.from('slides').select(base + ',social_url').order('created_at', { ascending: false }).limit(40);
-        // পুরোনো ডাটাবেসে social_url কলাম না থাকলে লোগো ছাড়াই স্লাইড দেখাও
-        if (res.error && /social_url/i.test(res.error.message || '')) {
-          res = await sb.from('slides').select(base).order('created_at', { ascending: false }).limit(40);
+        const [slidesRes, profilesRes] = await Promise.all([
+          sb.from('slides').select(slideCols).order('created_at', { ascending: false }).limit(40),
+          sb.from('profiles').select('user_id,display_name,bio,social_links')
+        ]);
+        if (slidesRes.error || !slidesRes.data) return;
+        const profiles = new Map();
+        if (!profilesRes.error && profilesRes.data) {
+          profilesRes.data.forEach(p => profiles.set(p.user_id, p));
         }
-        if (res.error || !res.data) return;
-        res.data.slice().reverse().forEach(queueSlide);
+        slidesRes.data.slice().reverse().forEach(rec => {
+          queueSlide(Object.assign({}, rec, { profile: profiles.get(rec.user_id) || null }));
+        });
       } catch (err) { console.error('Community slides failed', err); }
     }
 
@@ -1264,346 +1272,29 @@
         .then(() => loadingTex.delete(i));
     }
 
-    // ===== লগইন অবস্থা ও পপআপ =====
-    function setMsg(t, kind) { acctMsg.textContent = t || ''; acctMsg.className = 'acctMsg' + (kind ? ' ' + kind : ''); }
-
-    // সোশ্যাল ইনপুট থেকে শুধু নিরাপদ http(s) লিংক নেওয়া; ভুল হলে null
-    function readSocial(showError) {
-      const raw = String(acctSocial.value || '').trim();
-      if (!raw) return '';
-      const url = window.HMSocial ? window.HMSocial.normalizeUrl(raw) : '';
-      if (!url) {
-        if (showError) {
-          setMsg('Enter a full social profile link, like instagram.com/yourname.', 'err');
-          acctSocial.focus();
-        }
-        return null;
-      }
-      return url;
-    }
-
-    // পুরোনো ডাটাবেসে social_url কলাম না থাকলে নাম/বাইক তবুও সেভ করার জন্য
-    function missingSocialColumn(error) {
-      const msg = error && error.message ? error.message : '';
-      return /social_url/i.test(msg) && /(column|schema)/i.test(msg);
-    }
-
-    async function upsertSlideRow(row) {
-      let res = await sb.from('slides').upsert(row, { onConflict: 'user_id' }).select().single();
-      let socialDropped = false;
-      if (missingSocialColumn(res.error)) {
-        socialDropped = true;
-        const copy = Object.assign({}, row); delete copy.social_url;
-        res = await sb.from('slides').upsert(copy, { onConflict: 'user_id' }).select().single();
-      }
-      return { res, socialDropped };
-    }
-
-    async function updateSlideRow(patch) {
-      let res = await sb.from('slides').update(patch).eq('user_id', me.id).select().single();
-      let socialDropped = false;
-      if (missingSocialColumn(res.error)) {
-        socialDropped = true;
-        const copy = Object.assign({}, patch); delete copy.social_url;
-        res = await sb.from('slides').update(copy).eq('user_id', me.id).select().single();
-      }
-      return { res, socialDropped };
-    }
-
-    function currentUsername() {
-      if (!me) return '';
-      const m = me.user_metadata || {};
-      const raw = m.username || m.display_name || (me.email || '').split('@')[0] || '';
-      return HM.normalizeUsername ? HM.normalizeUsername(raw) : String(raw).toLowerCase();
-    }
-
-    function updateAcctUI() {
-      const username = currentUsername();
+    // ===== অ্যাকাউন্ট বাটন =====
+    // নিজের প্রোফাইল পেজে নিয়ে যায়; সাইন আউটও সেখানেই আছে
+    function setupProfileButton(session) {
+      sessionUser = (session && session.user) || null;
+      const username = sessionUser ? (HM.usernameOf ? HM.usernameOf(sessionUser) : '') : '';
       const initial = (username[0] || '?').toUpperCase();
-      acctBtnIcon.style.display = me ? 'none' : '';
-      acctBtnInitial.hidden = !me;
-      if (me) acctBtnInitial.textContent = initial;
-      acctOut.hidden = !!me; acctIn.hidden = !me;
-      acctTitle.textContent = me ? (myRecord ? 'Your slide is live' : 'Add your bike photo') : 'Sign in to add your bike';
-      if (!me) return;
-      acctInitial.textContent = initial;
-      acctName.textContent = (myRecord && myRecord.name) || username || 'Rider';
-      acctEmail.textContent = username ? '@' + username : '';
-      if (!acctDisplay.value) acctDisplay.value = (myRecord && myRecord.name) || username;
-      if (myRecord && !acctBike.value) acctBike.value = myRecord.bike || '';
-      if (myRecord && !acctSocial.value) acctSocial.value = myRecord.social_url || '';
-      acctUpload.textContent = myRecord ? 'Replace my slide' : 'Upload & add slide';
-      acctSave.hidden = !myRecord;
-      acctRemove.hidden = !myRecord;
-    }
-
-    async function loadMyRecord() {
-      if (!sb || !me) return;
-      const { data, error } = await sb.from('slides').select('*').eq('user_id', me.id).maybeSingle();
-      if (!error) myRecord = data || null;
-      updateAcctUI();
-    }
-
-    function openAcct() {
-      acctModal.hidden = false; pausedModal = true; clearTimeout(autoplayTimer);
-      if (!sb) {
-        acctOut.hidden = false; acctIn.hidden = true; acctSignIn.hidden = true;
-        acctTitle.textContent = 'Accounts';
-        acctHint.textContent = 'The account system is not set up yet. Add your Supabase URL and anon key in js/config.js.';
-      } else {
-        acctSignIn.hidden = !!me;
-        acctHint.textContent = 'Sign in or create an account to add your own bike photo. Any photo works — the background is removed automatically on your device.';
-        if (me) {
-          acctDisplay.value = (myRecord && myRecord.name) || currentUsername() || '';
-          acctBike.value = (myRecord && myRecord.bike) || '';
-          acctSocial.value = (myRecord && myRecord.social_url) || '';
-        }
-        updateAcctUI();
-      }
-    }
-
-    function closeAcct() {
-      acctModal.hidden = true; pausedModal = false;
-      if (settled) scheduleAutoplay(2000);
-    }
-
-    // Username/password auth is handled on login.html.
-
-    // ===== ছবি প্রস্তুত: ব্যাকগ্রাউন্ড সরানো, ট্রিম ও সাইটের মাপে ফিট =====
-    let uploadToken = null;
-
-    function setUploadBusy(busy) {
-      acctDrop.classList.toggle('isBusy', busy);
-      acctFile.disabled = busy;
-      acctUpload.disabled = busy || !pendingFile;
-      acctSave.disabled = busy;
-      acctCancel.hidden = !busy;
-    }
-
-    function showProgress(label, pct, indeterminate) {
-      acctProgress.hidden = false;
-      acctStage.textContent = label;
-      if (indeterminate || typeof pct !== 'number') {
-        acctBar.classList.add('isIndeterminate');
-        acctBar.style.width = '';
-      } else {
-        acctBar.classList.remove('isIndeterminate');
-        acctBar.style.width = Math.max(0, Math.min(100, pct)) + '%';
-      }
-    }
-
-    function hideProgress() {
-      acctProgress.hidden = true;
-      acctBar.classList.remove('isIndeterminate');
-      acctBar.style.width = '0%';
-      acctCancel.hidden = true;
-    }
-
-    async function onPickFile() {
-      if (pendingInfo && pendingInfo.previewUrl) URL.revokeObjectURL(pendingInfo.previewUrl);
-      if (uploadToken) uploadToken.cancelled = true;
-      pendingFile = null; pendingInfo = null;
-      acctUpload.disabled = true;
-      acctPreview.hidden = true; acctPreviewWrap.hidden = true;
-      const f = acctFile.files && acctFile.files[0];
-      if (!f) { setMsg(''); hideProgress(); setUploadBusy(false); return; }
-      if (!window.HMBG || typeof window.HMBG.prepareBikePhoto !== 'function') {
-        setMsg('The background remover is not available. Reload the page and try again.', 'err');
-        acctFile.value = '';
-        return;
-      }
-
-      const token = { cancelled: false };
-      uploadToken = token;
-      setMsg('');
-      setUploadBusy(true);
-      showProgress('Preparing your photo…', null, true);
-
-      const stages = {
-        prepare: 'Preparing your photo…',
-        local: 'Removing background…',
-        ai: 'Removing background…',
-        fit: 'Finishing…'
-      };
-
-      try {
-        const result = await window.HMBG.prepareBikePhoto(f, {
-          token,
-          onStage: stage => {
-            if (token.cancelled) return;
-            showProgress(stages[stage] || 'Working…', null, true);
-          },
-          onProgress: pct => {
-            if (token.cancelled) return;
-            if (pct >= 100) showProgress('Removing background…', null, true);
-            else showProgress('Downloading the one-time model (~80 MB)… ' + Math.round(pct) + '%', pct, false);
-          }
-        });
-
-        if (token.cancelled) { URL.revokeObjectURL(result.previewUrl); return; }
-        pendingFile = result.blob;
-        pendingInfo = result;
-        acctFile.value = '';
-        acctPreview.src = result.previewUrl;
-        acctPreview.hidden = false;
-        acctPreviewWrap.hidden = false;
-        hideProgress();
-        setUploadBusy(false);
-        acctUpload.disabled = false;
-        const how = result.engine === 'transparent' ? 'Already transparent' : 'Background removed';
-        setMsg(how + ' · ' + result.width + ' × ' + result.height + ' px. Looks good.', 'ok');
-      } catch (err) {
-        if (err && err.code === 'cancelled') {
-          hideProgress(); setUploadBusy(false); setMsg('Cancelled.');
-          return;
-        }
-        console.error('Photo preparation failed', err);
-        hideProgress();
-        setUploadBusy(false);
-        acctFile.value = '';
-        setMsg((err && err.message) || 'That photo could not be prepared. Try another one.', 'err');
-      }
-    }
-
-    // ===== আপলোড, বদল ও মুছে ফেলা =====
-    async function uploadSlide() {
-      if (!sb || !me || !pendingFile || !pendingInfo) return;
-      const social = readSocial(true);
-      if (social === null) { acctUpload.disabled = false; return; }
-      acctUpload.disabled = true; setMsg('Uploading…');
-      const path = me.id + '/bike.png';
-      const up = await sb.storage.from(SLIDES_BUCKET).upload(path, pendingFile, { upsert: true, contentType: 'image/png', cacheControl: '3600' });
-      if (up.error) { setMsg('Upload failed: ' + up.error.message, 'err'); acctUpload.disabled = false; return; }
-      const row = {
-        user_id: me.id,
-        name: cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider',
-        bike: cleanText(acctBike.value, 30) || null,
-        social_url: social || null,
-        image_path: path, width: pendingInfo.width, height: pendingInfo.height, updated_at: new Date().toISOString()
-      };
-      const { res, socialDropped } = await upsertSlideRow(row);
-      if (res.error) { setMsg('Could not save your slide: ' + res.error.message, 'err'); acctUpload.disabled = false; return; }
-      if (socialDropped) console.warn('social_url column is missing; social link was not saved.');
-      myRecord = res.data;
-      acctSocial.value = social || '';
-      if (move) { pos = move.to; move = null; settled = true; }
-      const idx = applySlideRecord(myRecord, true);
-      textures[idx] = processCustomBike(pendingInfo.img, true);
-      pendingFile = null; acctFile.value = ''; acctPreview.hidden = true; acctPreviewWrap.hidden = true;
-      updateAcctUI();
-      if (socialDropped && social) {
-        setMsg('Photo saved. Social links need the one-time database update in SETUP-GUIDE.', 'err');
-      } else {
-        setMsg('');
-        closeAcct();
-      }
-      goToIndex(idx);
-    }
-
-    // নাম, বাইক ও সোশ্যাল লিংক আলাদাভাবে সেভ (ছবি আবার আপলোড না করেই)
-    async function saveDetails() {
-      if (!sb || !me || !myRecord) return;
-      const social = readSocial(true);
-      if (social === null) return;
-      const name = cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider';
-      const bike = cleanText(acctBike.value, 30) || null;
-      acctSave.disabled = true; setMsg('Saving…');
-      const patch = { name, bike, social_url: social || null, updated_at: new Date().toISOString() };
-      const { res, socialDropped } = await updateSlideRow(patch);
-      acctSave.disabled = false;
-      if (res.error) { setMsg('Could not save: ' + res.error.message, 'err'); return; }
-      myRecord = res.data;
-      acctDisplay.value = name;
-      acctBike.value = bike || '';
-      acctSocial.value = social || '';
-      const idx = applySlideRecord(myRecord);
-      updateAcctUI();
-      if (shownSpec === idx) renderSpecs(idx);
-      if (socialDropped) console.warn('social_url column is missing; social link was not saved.');
-      if (socialDropped && social) {
-        setMsg('Name saved. Social links need the one-time database update in SETUP-GUIDE.', 'err');
-      } else {
-        setMsg('Saved. Your name and social link are up to date.', 'ok');
-      }
-    }
-
-    async function removeSlide() {
-      if (!sb || !me || !myRecord) return;
-      setMsg('Removing…');
-      await sb.storage.from(SLIDES_BUCKET).remove([myRecord.image_path]);
-      const r = await sb.from('slides').delete().eq('user_id', me.id);
-      if (r.error) { setMsg('Could not remove: ' + r.error.message, 'err'); return; }
-      location.reload();
-    }
-
-    // অ্যাকাউন্টের সব বাটন ও লগইন পরিবর্তনের নজরদারি চালু করা
-    function setupAccount() {
-      let accountRequested = /[?&]account=1\b/.test(location.search);
-
-      acctBtn.addEventListener('click', async () => {
-        if (me) { openAcct(); return; }
-        if (sb) {
-          try {
-            const { data } = await sb.auth.getSession();
-            if (data && data.session) { me = data.session.user; updateAcctUI(); openAcct(); return; }
-          } catch (err) { /* fall through to the login page */ }
-        }
-        location.href = 'login.html';
-      });
-      acctClose.addEventListener('click', closeAcct);
-      acctModal.addEventListener('click', e => { if (e.target === acctModal) closeAcct(); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
-      acctSignIn.addEventListener('click', () => { location.href = 'login.html'; });
-      acctFile.addEventListener('change', onPickFile);
-      acctRetry.addEventListener('click', () => { acctFile.click(); });
-      acctCancel.addEventListener('click', () => {
-        if (uploadToken) uploadToken.cancelled = true;
-        uploadToken = null;
-        acctFile.value = '';
-        hideProgress();
-        setUploadBusy(false);
-        setMsg('Cancelled.');
-      });
-      acctUpload.addEventListener('click', uploadSlide);
-      acctSave.addEventListener('click', saveDetails);
-      acctRemove.addEventListener('click', removeSlide);
-      acctSignOut.addEventListener('click', async () => {
-        if (sb) await sb.auth.signOut();
-        myRecord = null; acctDisplay.value = ''; acctBike.value = ''; acctSocial.value = '';
-        closeAcct(); location.reload();
-      });
-
-      const ok = /^https?:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 30 && !!window.supabase;
-      if (!ok) return;
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-      });
-
-      const applySession = (session) => {
-        me = session ? session.user : null;
-        setTimeout(() => {
-          if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; acctSocial.value = ''; }
-          updateAcctUI();
-
-          const afterRecord = () => {
-            if (!accountRequested) return;
-            accountRequested = false;
-            const url = new URL(location.href);
-            url.searchParams.delete('account');
-            history.replaceState(null, '', url.pathname + url.search + url.hash);
-            if (me) openAcct(); else location.href = 'login.html';
-          };
-
-          if (me) loadMyRecord().then(afterRecord); else afterRecord();
-        }, 0);
-      };
-
-      sb.auth.getSession().then(({ data }) => applySession(data.session));
-      sb.auth.onAuthStateChange((event, session) => applySession(session));
+      acctBtnIcon.style.display = 'none';
+      acctBtnInitial.hidden = false;
+      acctBtnInitial.textContent = initial;
+      acctBtn.setAttribute('aria-label', 'Open your profile');
+      acctBtn.title = 'Your profile';
+      acctBtn.addEventListener('click', () => { location.href = 'profile.html'; });
+      if (!sb || !sessionUser) return;
+      sb.from('profiles').select('display_name').eq('user_id', sessionUser.id).maybeSingle()
+        .then(({ data }) => {
+          const name = (data && data.display_name) || username;
+          acctBtnInitial.textContent = (name[0] || '?').toUpperCase();
+        })
+        .catch(() => {});
     }
 
     // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
-    function init() {
+    function init(session) {
       renderSpecs(0);
       setWordFallback(); requestLayout();
       prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
@@ -1621,7 +1312,7 @@
 
       setupStory();
       setupSpecs();
-      setupAccount();
+      setupProfileButton(session);
 
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
       const onReducedChange = () => {
@@ -1670,5 +1361,10 @@
       requestAnimationFrame(tick); setTimeout(reveal, 6000);
     }
 
-    init();
+    // গেট সেশন যাচাই করার পরে তবেই ক্যারোসেল চালু
+    if (window.HMGateReady && typeof window.HMGateReady.then === 'function') {
+      window.HMGateReady.then(session => { if (session) init(session); });
+    } else {
+      init(window.HMGateSession || null);
+    }
   })();

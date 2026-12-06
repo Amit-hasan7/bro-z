@@ -537,6 +537,13 @@
       background:var(--accent,#ee2a7b);
       box-shadow:0 0 0 .22em rgba(29,34,43,.06);
     }
+    .socialLinks{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:6px;
+      margin-top:9px;
+    }
     .socialLink{
       display:inline-flex;
       align-items:center;
@@ -670,6 +677,7 @@
     }
     .hero.short .panelHead{height:26px}
     .hero.short .panelTitle{font-size:13px}
+    .hero.short .socialLinks{margin-top:5px;gap:4px}
     .hero.short .socialLink{width:20px;height:20px}
     .hero.short .socialLink svg{width:12px;height:12px}
     .hero.short .specsButton{width:100px;height:24px;font-size:11px}
@@ -755,6 +763,7 @@
     }
     .hero.tall.tablet .panelHead{height:42px}
     .hero.tall.tablet .panelTitle{font-size:23px}
+    .hero.tall.tablet .socialLinks{margin-top:15px;gap:8px}
     .hero.tall.tablet .socialLink{width:30px;height:30px}
     .hero.tall.tablet .socialLink svg{width:18px;height:18px}
     .hero.tall.tablet .specsButton{width:146px;height:42px;font-size:14.5px}

@@ -35,6 +35,19 @@
     return USERNAME_RE.test(username) && !RESERVED.has(username);
   }
 
+  // Auth pages সুরক্ষিত রাখতে শুধু এই দুটি গন্তব্য অনুমোদিত
+  function safeNext(raw) {
+    const value = String(raw || '').trim().toLowerCase();
+    if (value === 'profile.html' || value === 'profile') return 'profile.html';
+    return 'index.html';
+  }
+
+  function usernameOf(user) {
+    const meta = (user && user.user_metadata) || {};
+    const raw = meta.username || meta.display_name || ((user && user.email) || '').split('@')[0] || '';
+    return normalizeUsername(raw);
+  }
+
   // Turn Supabase's raw auth errors into messages normal users understand.
   function friendlyAuthError(error) {
     const raw = (error && error.message) ? error.message : String(error || '');
@@ -59,6 +72,8 @@
     normalizeUsername: normalizeUsername,
     usernameToEmail: usernameToEmail,
     validUsername: validUsername,
+    usernameOf: usernameOf,
+    safeNext: safeNext,
     friendlyAuthError: friendlyAuthError
   };
 })();

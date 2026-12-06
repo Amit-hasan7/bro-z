@@ -64,5 +64,21 @@
       return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + meta.path + '"/></svg>';
     }
 
-    window.HMSocial = { normalizeUrl, info, iconSvg };
+    // একাধিক সোশ্যাল লিংক: যাচাই, ডুপ্লিকেট বাদ ও সর্বোচ্চ ৬টি
+    function normalizeLinks(list, limit) {
+      const max = typeof limit === 'number' ? limit : 6;
+      const out = [];
+      const seen = new Set();
+      (Array.isArray(list) ? list : []).forEach(raw => {
+        const url = normalizeUrl(raw);
+        if (url && !seen.has(url)) { seen.add(url); out.push(url); }
+      });
+      return out.slice(0, max);
+    }
+
+    function linksInfo(list, limit) {
+      return normalizeLinks(list, limit).map(info).filter(Boolean);
+    }
+
+    window.HMSocial = { normalizeUrl, normalizeLinks, info, linksInfo, iconSvg };
   })();

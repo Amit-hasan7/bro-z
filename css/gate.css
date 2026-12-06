@@ -1,0 +1,44 @@
+  /* ===== Protected pages: session check splash ===== */
+  .authGate{
+    position:fixed;
+    inset:0;
+    z-index:9000;
+    display:grid;
+    place-items:center;
+    padding:24px;
+    color:#fff;
+    text-align:center;
+    background:
+      radial-gradient(900px 620px at 12% 8%,rgba(249,168,37,.22),transparent 60%),
+      radial-gradient(900px 700px at 88% 92%,rgba(98,40,215,.38),transparent 62%),
+      linear-gradient(145deg,#782956 0%,#4a1b44 48%,#1d1633 100%);
+  }
+  .authGate[hidden]{display:none!important}
+  .authGateCard{display:grid;justify-items:center;gap:14px;max-width:420px}
+  .authGateBrand{
+    font-size:clamp(18px,2.4vw,24px);
+    letter-spacing:.032em;
+    line-height:1;
+  }
+  .authGateBrand sup{font-size:.7em;line-height:0;vertical-align:.4em}
+  .authGateText{margin:0;font-size:15px;line-height:1.5;color:rgba(255,255,255,.8)}
+  .authGateRetry{
+    height:42px;
+    padding:0 22px;
+    border-radius:99px;
+    color:#1d222b;
+    background:#fff;
+    font-weight:560;
+    box-shadow:0 4px 16px rgba(0,0,0,.18);
+  }
+  .authGateRetry[hidden]{display:none}
+  .authGateSpinner{
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    border:2px solid rgba(255,255,255,.24);
+    border-top-color:#fff;
+    animation:authGateSpin .8s linear infinite;
+  }
+  @keyframes authGateSpin{to{transform:rotate(360deg)}}
+  html.auth-pending body > *:not(.authGate){visibility:hidden!important}

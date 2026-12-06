@@ -49,15 +49,17 @@ Run these in **SQL Editor**. Run the blocks separately and paste **only SQL** (n
 
 ```sql
 create table if not exists public.slides (
-  user_id     uuid primary key references auth.users(id) on delete cascade,
-  name        text not null,
-  bike        text,
-  social_url  text,
-  image_path  text not null,
-  width       integer,
-  height      integer,
-  created_at  timestamptz not null default now(),
-  updated_at  timestamptz not null default now()
+  user_id      uuid primary key references auth.users(id) on delete cascade,
+  name         text not null,
+  bike         text,
+  bike_year    integer,
+  bike_engine  text,
+  bike_note    text,
+  image_path   text not null,
+  width        integer,
+  height       integer,
+  created_at   timestamptz not null default now(),
+  updated_at   timestamptz not null default now()
 );
 
 alter table public.slides enable row level security;
@@ -87,6 +89,48 @@ create policy "slides_delete_own"
   using (auth.uid() = user_id);
 ```
 
+### 2a1. Profiles table + RLS
+
+Account-level info (display name, bio, social links). One row per rider.
+
+```sql
+create table if not exists public.profiles (
+  user_id       uuid primary key references auth.users(id) on delete cascade,
+  display_name  text,
+  bio           text,
+  social_links  jsonb not null default '[]'::jsonb,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+drop policy if exists "profiles_select_auth" on public.profiles;
+create policy "profiles_select_auth"
+  on public.profiles for select
+  to authenticated
+  using (true);
+
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own"
+  on public.profiles for insert
+  to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "profiles_update_own" on public.profiles;
+create policy "profiles_update_own"
+  on public.profiles for update
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "profiles_delete_own" on public.profiles;
+create policy "profiles_delete_own"
+  on public.profiles for delete
+  to authenticated
+  using (auth.uid() = user_id);
+```
+
 ### 2b. Table privileges
 
 Supabase sometimes does not add these automatically for tables created in the SQL Editor.
@@ -95,8 +139,10 @@ Supabase sometimes does not add these automatically for tables created in the SQ
 grant usage on schema public to anon, authenticated;
 
 grant select on table public.slides to anon, authenticated;
+grant select on table public.profiles to authenticated;
 
 grant insert, update, delete on table public.slides to authenticated;
+grant insert, update, delete on table public.profiles to authenticated;
 ```
 
 ### 2c. Storage bucket + policies
@@ -158,13 +204,26 @@ All five columns must be `true`.
 
 ### 2e. Upgrading an existing project
 
-If the table was created before the social-link feature, add the column once:
+If the database was created before the profile system, run these once:
 
 ```sql
-alter table public.slides add column if not exists social_url text;
+-- Bike detail columns on slides
+alter table public.slides add column if not exists bike_year integer;
+alter table public.slides add column if not exists bike_engine text;
+alter table public.slides add column if not exists bike_note text;
+
+-- Profiles table (account-level info + social links)
+create table if not exists public.profiles (
+  user_id       uuid primary key references auth.users(id) on delete cascade,
+  display_name  text,
+  bio           text,
+  social_links  jsonb not null default '[]'::jsonb,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
 ```
 
-The existing table grants cover the new column; no extra privileges are needed.
+The grants in section 2b already cover the new columns/table.
 
 ### 2f. Clean slate before launch
 

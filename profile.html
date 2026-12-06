@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" class="auth-pending">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Your Profile | HalvenMotos</title>
+  <meta name="description" content="Edit your HalvenMotos rider profile: name, bio, social links and your bike.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://pjvmcspwnpmdtjmpypyf.supabase.co" crossorigin>
+  <link rel="preload" href="https://fonts.gstatic.com/s/albertsans/v4/i7dOIFdwYjGaAMFtZd_QA1ZbYFc.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/auth.css">
+  <link rel="stylesheet" href="css/profile.css">
+  <link rel="stylesheet" href="css/gate.css">
+</head>
+<body>
+  <!-- সেশন যাচাই না হওয়া পর্যন্ত এই স্ক্রিন দেখানো হয় -->
+  <div class="authGate" id="authGate" role="status" aria-live="polite">
+    <div class="authGateCard">
+      <p class="authGateBrand">HalvenMotos<sup>®</sup></p>
+      <span class="authGateSpinner" aria-hidden="true"></span>
+      <p class="authGateText" id="authGateText">Checking your session…</p>
+      <button class="authGateRetry" id="authGateRetry" type="button" hidden>Try again</button>
+    </div>
+  </div>
+
+  <main class="profileShell" id="profileMain" hidden>
+    <header class="profileHeader">
+      <a class="profileBrand" href="index.html">HalvenMotos<sup>®</sup></a>
+      <a class="profileBack" href="index.html">← Back to carousel</a>
+    </header>
+
+    <div class="profileCard">
+      <div class="profileHead">
+        <span class="profileInitial" id="profileInitial">?</span>
+        <div class="profileMeta">
+          <b id="profileName">Rider</b>
+          <span id="profileUsername">@username</span>
+        </div>
+        <button class="profileEdit" id="profileEditName" type="button">Edit</button>
+      </div>
+
+      <p class="profileHint" id="profileBioHint" hidden>Add a short bio.</p>
+
+      <form class="profileForm" id="profileForm">
+        <label class="profileField">
+          <span class="profileFieldLabel">Display name</span>
+          <input id="profileDisplayName" type="text" maxlength="30" autocomplete="off" placeholder="Your name">
+        </label>
+
+        <label class="profileField">
+          <span class="profileFieldLabel">Bio (optional)</span>
+          <textarea id="profileBio" rows="2" maxlength="160" autocomplete="off" placeholder="Tell people about your bike…"></textarea>
+        </label>
+
+        <fieldset class="profileFieldset">
+          <legend class="profileFieldLabel">Social links</legend>
+          <div class="socialInputs" id="socialInputs">
+            <!-- link rows injected by JS -->
+          </div>
+          <button class="profileAddLink" id="profileAddLink" type="button">+ Add another link</button>
+          <p class="profileNote">Up to 6 links. Paste a full link like instagram.com/yourname. Links appear as icons on your carousel slide.</p>
+        </fieldset>
+
+        <div class="profileBike">
+          <fieldset class="profileFieldset">
+            <legend class="profileFieldLabel">Your bike</legend>
+            <div class="profileBikeEmpty" id="profileBikeEmpty" hidden>
+              <p class="profileHint">You haven’t added a bike photo yet.</p>
+              <button class="profilePrimary" id="profileAddBike" type="button">Add your bike photo</button>
+            </div>
+
+            <div class="profileBikeFilled" id="profileBikeFilled" hidden>
+              <div class="profileBikeRow">
+                <img class="profileBikeImg" id="profileBikeImg" alt="Your bike">
+                <div class="profileBikeInfo">
+                  <b id="profileBikeModel">Bike model</b>
+                  <p id="profileBikeDetail">Added • Resolution</p>
+                  <p id="profileBikeSocials"></p>
+                </div>
+                <button class="profileRemoveBike" id="profileRemoveBike" type="button">Remove</button>
+              </div>
+
+              <label class="profileField">
+                <span class="profileFieldLabel">Bike model</span>
+                <input id="profileBikeModelInput" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Yamaha R15">
+              </label>
+              <label class="profileField">
+                <span class="profileFieldLabel">Year</span>
+                <input id="profileBikeYearInput" type="text" maxlength="4" autocomplete="off" placeholder="e.g. 2023">
+              </label>
+              <label class="profileField">
+                <span class="profileFieldLabel">Engine</span>
+                <input id="profileBikeEngineInput" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Liquid-cooled 155 cc">
+              </label>
+              <label class="profileField">
+                <span class="profileFieldLabel">Note (optional)</span>
+                <textarea id="profileBikeNoteInput" rows="2" maxlength="200" autocomplete="off" placeholder="Anything you want to share…"></textarea>
+              </label>
+
+              <label class="profileDrop" id="profileDrop">Replace photo
+                <input id="profileFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+              </label>
+              <div class="profileProgress" id="profileProgress" hidden>
+                <div class="acctBarTrack"><span class="acctBar" id="profileBar"></span></div>
+                <div class="acctProgressRow">
+                  <span id="profileStage">Preparing…</span>
+                  <button class="acctLink" id="profileCancel" type="button">Cancel</button>
+                </div>
+              </div>
+              <div class="profilePreviewWrap" id="profilePreviewWrap" hidden>
+                <img class="profilePreview" id="profilePreview" alt="Background removed preview">
+                <button class="acctLink" id="profileRetry" type="button">Choose another photo</button>
+              </div>
+
+              <button class="profilePrimary" id="profileUploadBike" type="button" disabled>Upload bike photo</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <p class="profileMsg" id="profileMsg"></p>
+        <div class="profileActions">
+          <button class="profileSave" id="profileSave" type="button">Save profile</button>
+          <button class="profileSignOut" id="profileSignOut" type="button">Sign out</button>
+        </div>
+      </form>
+    </div>
+
+    <p class="profileFoot">HalvenMotos · Ride out · <a href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source</a></p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+  <script src="js/auth-gate.js"></script>
+  <script src="js/social.js"></script>
+  <script src="js/bg-remove.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>

@@ -179,7 +179,8 @@
       }
 
       setMsg('Success! Taking you to your account…', 'ok');
-      location.replace('index.html?account=1');
+      const next = HM.safeNext(new URLSearchParams(location.search).get('next'));
+      location.replace(next + '?welcome=1');
     } catch (err) {
       setMsg(HM.friendlyAuthError(err), 'err');
     } finally {
@@ -209,7 +210,12 @@
     try {
       const { data, error } = await sb.auth.getSession();
       if (error) setMsg(HM.friendlyAuthError(error), 'err');
-      if (data && data.session) showSignedIn(data.session.user);
+      if (data && data.session) {
+        const next = HM.safeNext(new URLSearchParams(location.search).get('next'));
+        setMsg('You’re already signed in. Going to your account…', 'ok');
+        location.replace(next + '?welcome=1');
+        return;
+      }
     } catch (err) {
       setMsg(HM.friendlyAuthError(err), 'err');
     }
