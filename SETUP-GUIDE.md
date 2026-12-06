@@ -1,0 +1,215 @@
+# HalvenMotos setup guide
+
+This site is plain static HTML/CSS/JS. Supabase provides **auth**, the **slides** table, and the **bike image storage**. Vercel serves the files.
+
+## Files
+
+```
+index.html          carousel + bike upload modal
+login.html          sign in / sign up page
+css/style.css       carousel styles
+css/auth.css        login page styles
+js/config.js        Supabase URL/key + shared username helpers
+js/script.js        carousel + upload logic
+js/login.js         login page logic
+images/             local bike PNGs
+```
+
+The Supabase **anon** key is public by design. Never put the **service_role** key in any frontend file.
+
+---
+
+## 1. Supabase Auth settings
+
+Dashboard → **Authentication**:
+
+1. **Sign In / Providers → Email** → **Enable**.
+2. **Sign In / Providers → Email → Confirm email** → **OFF**.
+
+   This is required because username accounts use a synthetic address
+   (`username@halvenmotos.local`) that cannot receive mail.
+
+3. **Settings → Allow new users to sign up** → **ON**.
+
+4. **URL Configuration**
+   - Site URL: `https://your-project.vercel.app`
+   - Redirect URLs:
+     - `https://your-project.vercel.app/**`
+     - `http://localhost:8000/**`
+
+---
+
+## 2. Database + storage
+
+Run these in **SQL Editor**. Run the blocks separately and paste **only SQL** (no prose).
+
+### 2a. Table + RLS
+
+```sql
+create table if not exists public.slides (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  name        text not null,
+  bike        text,
+  image_path  text not null,
+  width       integer,
+  height      integer,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+alter table public.slides enable row level security;
+
+drop policy if exists "slides_select_all" on public.slides;
+create policy "slides_select_all"
+  on public.slides for select
+  using (true);
+
+drop policy if exists "slides_insert_own" on public.slides;
+create policy "slides_insert_own"
+  on public.slides for insert
+  to authenticated
+  with check (auth.uid() = user_id);
+
+drop policy if exists "slides_update_own" on public.slides;
+create policy "slides_update_own"
+  on public.slides for update
+  to authenticated
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "slides_delete_own" on public.slides;
+create policy "slides_delete_own"
+  on public.slides for delete
+  to authenticated
+  using (auth.uid() = user_id);
+```
+
+### 2b. Table privileges
+
+Supabase sometimes does not add these automatically for tables created in the SQL Editor.
+
+```sql
+grant usage on schema public to anon, authenticated;
+
+grant select on table public.slides to anon, authenticated;
+
+grant insert, update, delete on table public.slides to authenticated;
+```
+
+### 2c. Storage bucket + policies
+
+```sql
+insert into storage.buckets (id, name, public)
+values ('bike-slides', 'bike-slides', true)
+on conflict (id) do update set public = true;
+
+drop policy if exists "bike_slides_read" on storage.objects;
+create policy "bike_slides_read"
+  on storage.objects for select
+  using (bucket_id = 'bike-slides');
+
+drop policy if exists "bike_slides_insert_own" on storage.objects;
+create policy "bike_slides_insert_own"
+  on storage.objects for insert
+  to authenticated
+  with check (
+    bucket_id = 'bike-slides'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "bike_slides_update_own" on storage.objects;
+create policy "bike_slides_update_own"
+  on storage.objects for update
+  to authenticated
+  using (
+    bucket_id = 'bike-slides'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'bike-slides'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "bike_slides_delete_own" on storage.objects;
+create policy "bike_slides_delete_own"
+  on storage.objects for delete
+  to authenticated
+  using (
+    bucket_id = 'bike-slides'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  );
+```
+
+### 2d. Verify
+
+```sql
+select
+  has_table_privilege('anon', 'public.slides', 'select')          as anon_can_read,
+  has_table_privilege('authenticated', 'public.slides', 'select') as auth_can_read,
+  has_table_privilege('authenticated', 'public.slides', 'insert') as auth_can_insert,
+  has_table_privilege('authenticated', 'public.slides', 'update') as auth_can_update,
+  has_table_privilege('authenticated', 'public.slides', 'delete') as auth_can_delete;
+```
+
+All five columns must be `true`.
+
+---
+
+## 3. Username accounts
+
+Supabase Auth has no native username login, so the site converts:
+
+```
+username  →  username@halvenmotos.local
+```
+
+- Usernames are lowercased and limited to `a-z`, `0-9`, `_`, length 3–20.
+- The username is saved in `user_metadata.username`.
+- No email is ever sent.
+- **Password reset is not available** with this setup. If you need it later, add an optional
+  recovery email and a reset flow.
+
+---
+
+## 4. Vercel
+
+1. Commit and push:
+   ```bash
+   git add -A
+   git commit -m "Add username/password auth"
+   git push origin main
+   ```
+2. If the Vercel project is connected to the GitHub repo, it deploys automatically.
+   Otherwise:
+   ```bash
+   npx vercel --prod
+   ```
+3. Vercel project settings for this static site:
+   - Framework Preset: **Other**
+   - Build Command: *(empty)*
+   - Output Directory: `.`
+   - Install Command: *(empty)*
+4. Copy the deployment domain into Supabase **Site URL** / **Redirect URLs**.
+5. Hard-refresh the deployed page after a deploy so an old cached `script.js` is not used.
+
+No Vercel environment variables are needed. The anon key lives in `js/config.js`.
+
+---
+
+## 5. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| “Sign-ups are disabled” | Authentication → Settings → Allow new users to sign up = ON |
+| Sign-up succeeds but no session | Confirm email is still ON. Turn it OFF. |
+| “permission denied for table slides” | Run the grants in section 2b |
+| “new row violates row-level security policy” | Check the insert/update policies in 2b and 2c |
+| Upload fails with 403 | Storage policies or bucket missing; re-run 2c |
+| Community slides never appear | Run the anon/authenticated SELECT grants |
+| Account button always opens login | Session not detected; check `js/config.js` URL/key and hard-refresh |
+
+## 6. Security
+
+- Keep RLS enabled on `public.slides` and `storage.objects`.
+- The anon key is safe in the browser; the service_role key is **not**.
+- The bucket is public so the carousel can load community bikes. Writes are still restricted to the owner’s `user_id/` folder.

@@ -9,6 +9,8 @@
     /* রিসেট: সব এলিমেন্টের ডিফল্ট মার্জিন/প্যাডিং মুছে ফেলা */
     *{box-sizing:border-box;margin:0;padding:0}
     html,body{height:100%}
+    /* hidden অ্যাট্রিবিউট সবসময় লুকিয়ে রাখে (grid/flex ডিসপ্লে যেন না হারায়) */
+    [hidden]{display:none!important}
     /* পেজের বেস স্টাইল: স্ক্রল বন্ধ, ফন্ট ও রং */
     body{
       overflow:hidden;
@@ -341,7 +343,7 @@
       line-height:1.45;
       color:#6a6f78;
     }
-    /* অ্যাকাউন্ট বাটন (উপরে ডানে): লগইন করলে Google প্রোফাইল ছবি দেখায় */
+    /* অ্যাকাউন্ট বাটন (উপরে ডানে): লগইন করলে ব্যবহারকারীর প্রথম অক্ষর দেখায় */
     .acctBtn{
       position:absolute;
       z-index:6;
@@ -364,12 +366,26 @@
     .hero.tall .acctBtn{right:16px;top:12px}
     .hero.tall.narrow .acctBtn{right:10px}
     .hero.tall.tablet .acctBtn{right:24px;top:19px;width:38px;height:38px}
-    /* অ্যাকাউন্ট পপআপের ভেতরের ফর্ম, ছবির প্রিভিউ ও মেসেজ */
+    /* অ্যাকাউন্ট পপআপের ভেতরের ফর্ম, অবতার, ছবির প্রিভিউ ও মেসেজ */
+    .acctInitial{
+      display:grid;
+      place-items:center;
+      flex:none;
+      width:100%;
+      height:100%;
+      border-radius:50%;
+      background:linear-gradient(135deg,#f9a825,#ee2a7b 55%,#6228d7);
+      color:#fff;
+      font-weight:600;
+      line-height:1;
+    }
+    .acctInitial[hidden]{display:none}
+    .acctBtnInitial{font-size:13px}
     .acctUser{display:flex;align-items:center;gap:10px}
-    .acctUser img{width:40px;height:40px;border-radius:50%;object-fit:cover;background:#e6e6e6}
-    .acctUser img[hidden]{display:none}
+    .acctUser .acctInitial{width:40px;height:40px;font-size:17px}
     .acctUser b{display:block;font-size:14px;font-weight:560}
-    .acctUser span{font-size:12px;color:#6a6f78}
+    .acctUser div span{font-size:12px;color:#6a6f78}
+    .acctGuest{display:grid;gap:10px}
     .acctForm{display:grid;gap:10px}
     .acctField{display:grid;gap:4px;font-size:12px;color:#4b4f57}
     .acctField input{

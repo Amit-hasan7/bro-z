@@ -1,10 +1,11 @@
   (() => {
     'use strict';
 
-    // ===== Supabase কনফিগ (SETUP-GUIDE.md দেখে নিজের মান বসাও) =====
-    // SUPABASE_URL ও SUPABASE_ANON_KEY Supabase এর Project Settings > API থেকে পাওয়া যায় (anon key গোপন নয়, এটা পাবলিক থাকার জন্যই)
-    const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-    const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+    // ===== Supabase কনফিগ (js/config.js থেকে আসে) =====
+    // anon key পাবলিক থাকার জন্যই তৈরি; আসল সুরক্ষা আসে Row Level Security (RLS) থেকে
+    const HM = window.HM || {};
+    const SUPABASE_URL = HM.SUPABASE_URL || '';
+    const SUPABASE_ANON_KEY = HM.SUPABASE_ANON_KEY || '';
     const SLIDES_BUCKET = 'bike-slides';
     const MIN_UPLOAD_W = 1780;
     const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
@@ -1090,8 +1091,8 @@
     }
 
     // ===== অ্যাকাউন্ট ও কমিউনিটি স্লাইড =====
-    // ব্যবহারকারী Google দিয়ে লগইন করে PNG আপলোড করলে সেটা সবার জন্য নতুন স্লাইড হয়ে যায়
-    let sb = null, me = null, myRecord = null, pendingFile = null, pendingInfo = null, cameFromAuth = false;
+    // ব্যবহারকারী username/password দিয়ে লগইন করে PNG আপলোড করলে সেটা সবার জন্য নতুন স্লাইড হয়ে যায়
+    let sb = null, me = null, myRecord = null, pendingFile = null, pendingInfo = null;
     const pendingSlides = [];
     const loadingTex = new Set();
     const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1100,15 +1101,15 @@
     let frameN = 0;
 
     const acctBtn = document.getElementById('acctBtn');
-    const acctBtnImg = document.getElementById('acctBtnImg');
     const acctBtnIcon = document.getElementById('acctBtnIcon');
+    const acctBtnInitial = document.getElementById('acctBtnInitial');
     const acctModal = document.getElementById('acctModal');
     const acctOut = document.getElementById('acctOut');
     const acctIn = document.getElementById('acctIn');
     const acctTitle = document.getElementById('acctTitle');
     const acctHint = document.getElementById('acctHint');
-    const acctGoogle = document.getElementById('acctGoogle');
-    const acctAvatar = document.getElementById('acctAvatar');
+    const acctSignIn = document.getElementById('acctSignIn');
+    const acctInitial = document.getElementById('acctInitial');
     const acctName = document.getElementById('acctName');
     const acctEmail = document.getElementById('acctEmail');
     const acctDisplay = document.getElementById('acctDisplay');
@@ -1227,23 +1228,26 @@
     // ===== লগইন অবস্থা ও পপআপ =====
     function setMsg(t, kind) { acctMsg.textContent = t || ''; acctMsg.className = 'acctMsg' + (kind ? ' ' + kind : ''); }
 
-    function googleFirstName() {
-      const m = (me && me.user_metadata) || {};
-      return cleanText(m.full_name || m.name || '', 20);
+    function currentUsername() {
+      if (!me) return '';
+      const m = me.user_metadata || {};
+      const raw = m.username || m.display_name || (me.email || '').split('@')[0] || '';
+      return HM.normalizeUsername ? HM.normalizeUsername(raw) : String(raw).toLowerCase();
     }
 
     function updateAcctUI() {
-      const m = (me && me.user_metadata) || {};
-      const av = m.avatar_url || m.picture || '';
-      acctBtnImg.hidden = !(me && av);
-      if (me && av) acctBtnImg.src = av;
-      acctBtnIcon.style.display = (me && av) ? 'none' : '';
+      const username = currentUsername();
+      const initial = (username[0] || '?').toUpperCase();
+      acctBtnIcon.style.display = me ? 'none' : '';
+      acctBtnInitial.hidden = !me;
+      if (me) acctBtnInitial.textContent = initial;
       acctOut.hidden = !!me; acctIn.hidden = !me;
-      acctTitle.textContent = me ? (myRecord ? 'Your slide is live' : 'Add your bike photo') : 'Add your bike to the slides';
+      acctTitle.textContent = me ? (myRecord ? 'Your slide is live' : 'Add your bike photo') : 'Sign in to add your bike';
       if (!me) return;
-      acctAvatar.hidden = !av; if (av) acctAvatar.src = av;
-      acctName.textContent = m.full_name || m.name || 'Rider'; acctEmail.textContent = me.email || '';
-      if (!acctDisplay.value) acctDisplay.value = (myRecord && myRecord.name) || googleFirstName();
+      acctInitial.textContent = initial;
+      acctName.textContent = (myRecord && myRecord.name) || username || 'Rider';
+      acctEmail.textContent = username ? '@' + username : '';
+      if (!acctDisplay.value) acctDisplay.value = (myRecord && myRecord.name) || username;
       if (myRecord && !acctBike.value) acctBike.value = myRecord.bike || '';
       acctUpload.textContent = myRecord ? 'Replace my slide' : 'Upload & add slide';
       acctRemove.hidden = !myRecord;
@@ -1251,19 +1255,20 @@
 
     async function loadMyRecord() {
       if (!sb || !me) return;
-      const { data } = await sb.from('slides').select('*').eq('user_id', me.id).maybeSingle();
-      myRecord = data || null; updateAcctUI();
+      const { data, error } = await sb.from('slides').select('*').eq('user_id', me.id).maybeSingle();
+      if (!error) myRecord = data || null;
+      updateAcctUI();
     }
 
     function openAcct() {
       acctModal.hidden = false; pausedModal = true; clearTimeout(autoplayTimer);
       if (!sb) {
-        acctOut.hidden = false; acctIn.hidden = true; acctGoogle.hidden = true;
+        acctOut.hidden = false; acctIn.hidden = true; acctSignIn.hidden = true;
         acctTitle.textContent = 'Accounts';
-        acctHint.textContent = 'The account system is not set up yet. Add your Supabase keys in index.html (see SETUP-GUIDE.md).';
+        acctHint.textContent = 'The account system is not set up yet. Add your Supabase URL and anon key in js/config.js.';
       } else {
-        acctGoogle.hidden = false;
-        acctHint.textContent = 'Sign in with Google to add your own bike photo as a slide on this site.';
+        acctSignIn.hidden = !!me;
+        acctHint.textContent = 'Sign in or create an account to add your own bike photo as a slide on this site.';
         updateAcctUI();
       }
     }
@@ -1273,10 +1278,7 @@
       if (settled) scheduleAutoplay(2000);
     }
 
-    function signInGoogle() {
-      if (!sb) return;
-      sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-    }
+    // Username/password auth is handled on login.html.
 
     // ===== ছবি যাচাই: PNG ফাইল, ৮ MB এর মধ্যে, কমপক্ষে ১৭৮০px চওড়া, ব্যাকগ্রাউন্ড স্বচ্ছ (transparent) =====
     async function validatePng(file) {
@@ -1334,7 +1336,7 @@
       if (up.error) { setMsg('Upload failed: ' + up.error.message, 'err'); acctUpload.disabled = false; return; }
       const row = {
         user_id: me.id,
-        name: cleanText(acctDisplay.value, 20) || googleFirstName() || 'Rider',
+        name: cleanText(acctDisplay.value, 20) || currentUsername() || 'Rider',
         bike: cleanText(acctBike.value, 30) || null,
         image_path: path, width: pendingInfo.w, height: pendingInfo.h, updated_at: new Date().toISOString()
       };
@@ -1359,28 +1361,58 @@
 
     // অ্যাকাউন্টের সব বাটন ও লগইন পরিবর্তনের নজরদারি চালু করা
     function setupAccount() {
-      cameFromAuth = /[#?&](access_token|code)=/.test(location.hash + location.search);
-      acctBtn.addEventListener('click', openAcct);
+      let accountRequested = /[?&]account=1\b/.test(location.search);
+
+      acctBtn.addEventListener('click', async () => {
+        if (me) { openAcct(); return; }
+        if (sb) {
+          try {
+            const { data } = await sb.auth.getSession();
+            if (data && data.session) { me = data.session.user; updateAcctUI(); openAcct(); return; }
+          } catch (err) { /* fall through to the login page */ }
+        }
+        location.href = 'login.html';
+      });
       acctClose.addEventListener('click', closeAcct);
       acctModal.addEventListener('click', e => { if (e.target === acctModal) closeAcct(); });
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !acctModal.hidden) closeAcct(); });
-      acctGoogle.addEventListener('click', signInGoogle);
+      acctSignIn.addEventListener('click', () => { location.href = 'login.html'; });
       acctFile.addEventListener('change', onPickFile);
       acctUpload.addEventListener('click', uploadSlide);
       acctRemove.addEventListener('click', removeSlide);
-      acctSignOut.addEventListener('click', () => { if (sb) sb.auth.signOut(); closeAcct(); });
+      acctSignOut.addEventListener('click', async () => {
+        if (sb) await sb.auth.signOut();
+        myRecord = null; acctDisplay.value = ''; acctBike.value = '';
+        closeAcct(); location.reload();
+      });
 
       const ok = /^https?:\/\//.test(SUPABASE_URL) && SUPABASE_ANON_KEY.length > 30 && !!window.supabase;
       if (!ok) return;
-      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-      sb.auth.onAuthStateChange((event, session) => {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+      });
+
+      const applySession = (session) => {
         me = session ? session.user : null;
         setTimeout(() => {
           if (!me) { myRecord = null; acctDisplay.value = ''; acctBike.value = ''; }
           updateAcctUI();
-          if (me) loadMyRecord().then(() => { if (cameFromAuth && acctModal.hidden) { cameFromAuth = false; openAcct(); } });
+
+          const afterRecord = () => {
+            if (!accountRequested) return;
+            accountRequested = false;
+            const url = new URL(location.href);
+            url.searchParams.delete('account');
+            history.replaceState(null, '', url.pathname + url.search + url.hash);
+            if (me) openAcct(); else location.href = 'login.html';
+          };
+
+          if (me) loadMyRecord().then(afterRecord); else afterRecord();
         }, 0);
-      });
+      };
+
+      sb.auth.getSession().then(({ data }) => applySession(data.session));
+      sb.auth.onAuthStateChange((event, session) => applySession(session));
     }
 
     // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
