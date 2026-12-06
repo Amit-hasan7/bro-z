@@ -8,6 +8,7 @@
 
     const $ = id => document.getElementById(id);
 
+    const profileMain = $('profileMain');
     const profileInitial = $('profileInitial');
     const profileName = $('profileName');
     const profileUsername = $('profileUsername');
@@ -432,6 +433,7 @@
       }
 
       me = data.session.user;
+      if (profileMain) profileMain.hidden = false;
 
       // নতুন সাইন-আপের পর একবার স্বাগত বার্তা
       if (profileWelcome && new URLSearchParams(location.search).get('welcome') === '1') {
