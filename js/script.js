@@ -1357,6 +1357,7 @@
         if (token.cancelled) { URL.revokeObjectURL(result.previewUrl); return; }
         pendingFile = result.blob;
         pendingInfo = result;
+        acctFile.value = '';
         acctPreview.src = result.previewUrl;
         acctPreview.hidden = false;
         acctPreviewWrap.hidden = false;
