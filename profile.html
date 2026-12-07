@@ -119,6 +119,11 @@
               <label class="profileDrop" id="profileDrop"><span id="profileDropText">Choose photo</span>
                 <input id="profileFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
               </label>
+              <!-- ছবিতে বাইকের কোনো অংশ (যেমন চাকা) কাটা থাকলে সেই কিনারা নরম করে মিলিয়ে দেয় -->
+              <label class="profileCheck" for="profileSoften">
+                <input id="profileSoften" type="checkbox" checked>
+                <span>Soften cut-off edges <small>If a part of the bike (like a wheel) is cropped in your photo, that edge fades out smoothly instead of ending in a hard line.</small></span>
+              </label>
               <div class="profileProgress" id="profileProgress" hidden>
                 <div class="acctBarTrack"><span class="acctBar" id="profileBar"></span></div>
                 <div class="acctProgressRow">

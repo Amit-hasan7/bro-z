@@ -44,6 +44,23 @@ B('Make', 'Model', firstYear, lastYear_or_null, 'cc', 'Engine text', 'power', 't
 Keep the full name (`Make Model`) and the engine text at 30 characters or fewer.
 Spec figures are approximate, so check them against the manufacturer if accuracy matters.
 
+## What's new: soft fade for cut-off bikes
+
+If a part of the bike is cropped in the original photo (for example a wheel runs off
+the bottom edge), the cut-out used to end in a hard straight line. Now `js/bg-remove.js`
+detects which edge of the photo cuts the bike and fades that edge out smoothly.
+The carousel already draws its own ground shadow, so the fade blends into it.
+
+- Works on the bottom, top, left and right edges, and only when the bike really touches
+  that edge. A complete bike is left untouched.
+- On `profile.html` there is a **Soften cut-off edges** checkbox (on by default).
+  Untick it to get the plain cut-out; the preview updates without choosing the photo again.
+- This **does not draw the missing part** (the wheel is not generated). It only hides
+  the hard cut line. For the best result, upload a photo where the whole bike is in the frame.
+- Photos that were already uploaded keep their old cut-out. A rider has to upload the
+  photo again to get the fade.
+- No database change is needed.
+
 ## 1) Supabase setup (first launch only)
 
 1. Supabase Dashboard → **SQL Editor** → paste all of `supabase-setup.sql` → **Run**.
@@ -95,6 +112,9 @@ Then add the live URL in Supabase → **Authentication → URL Configuration**.
    Press **View Full Specs** to see the full list.
 4. Type a bike that is not in the list: the form still saves and the slide shows
    the basic details.
+5. Upload a photo where a wheel is cropped at the bottom. The preview message should say
+   "Cut-off bottom edge softened", and the wheels fade out instead of ending in a hard line.
+   Untick **Soften cut-off edges** to compare.
 
 ## 6) What users see
 

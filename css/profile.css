@@ -318,3 +318,8 @@
   .bikeAutoGrid dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6a6f78}
   .bikeAutoGrid dd{font-size:14px;font-weight:560;color:#1d222b}
   @media (min-width:560px){.bikeAutoGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+  /* ===== Soften cut-off edges option ===== */
+  .profileCheck{display:flex;align-items:flex-start;gap:10px;font-size:13px;line-height:1.4;color:#1d222b;cursor:pointer}
+  .profileCheck input{width:18px;height:18px;margin-top:1px;accent-color:#ee2a7b;flex:none}
+  .profileCheck small{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:#6a6f78}

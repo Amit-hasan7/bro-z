@@ -37,6 +37,7 @@
     const profileBikeEngineInput = $('profileBikeEngineInput');
     const profileBikeNoteInput = $('profileBikeNoteInput');
 
+    const profileSoften = $('profileSoften');
     const profileDrop = $('profileDrop');
     const profileFile = $('profileFile');
     const profileProgress = $('profileProgress');
@@ -351,6 +352,44 @@
       setTimeout(() => setMsg(''), 2500);
     }
 
+    // কোন কিনারা কাটা ছিল তা মেসেজে জানানো
+    function softenNote(result) {
+      if (!result || !result.edges) return '';
+      const names = ['top', 'bottom', 'left', 'right'].filter(k => result.edges[k]);
+      if (!names.length) return '';
+      return result.softened
+        ? ' Cut-off ' + names.join(' and ') + ' edge softened.'
+        : ' The ' + names.join(' and ') + ' edge of the photo cuts off part of the bike.';
+    }
+
+    // চেকবক্স বদলালে একই কাটআউট থেকে আবার তৈরি (ছবি আবার বাছতে হয় না)
+    let refitSeq = 0;
+    async function onSoftenToggle() {
+      if (!pendingInfo || typeof pendingInfo.refit !== 'function') return;
+      const seq = ++refitSeq;
+      const current = pendingInfo;
+      setBusy(true);
+      showProgress('Updating…', null, true);
+      try {
+        const next = await current.refit(profileSoften.checked);
+        if (seq !== refitSeq || pendingInfo !== current) { URL.revokeObjectURL(next.previewUrl); return; }
+        if (current.previewUrl) URL.revokeObjectURL(current.previewUrl);
+        pendingFile = next.blob;
+        pendingInfo = next;
+        profilePreview.src = next.previewUrl;
+        hideProgress();
+        setBusy(false);
+        profileUploadBike.disabled = false;
+        setMsg('Preview updated.' + softenNote(next), 'ok');
+      } catch (err) {
+        console.error('Refit failed', err);
+        hideProgress();
+        setBusy(false);
+        profileUploadBike.disabled = !pendingFile;
+        setMsg('Could not update the preview. Choose the photo again.', 'err');
+      }
+    }
+
     async function onPickFile() {
       if (pendingInfo && pendingInfo.previewUrl) URL.revokeObjectURL(pendingInfo.previewUrl);
       if (uploadToken) uploadToken.cancelled = true;
@@ -378,6 +417,7 @@
       try {
         const result = await window.HMBG.prepareBikePhoto(f, {
           token,
+          softenEdges: !profileSoften || profileSoften.checked,
           onStage: stage => { if (token.cancelled) return; showProgress(stages[stage] || 'Working…', null, true); },
           onProgress: pct => {
             if (token.cancelled) return;
@@ -397,7 +437,7 @@
         setBusy(false);
         profileUploadBike.disabled = false;
         const how = result.engine === 'transparent' ? 'Already transparent' : 'Background removed';
-        setMsg(how + ' · ' + result.width + ' × ' + result.height + ' px. Looks good.', 'ok');
+        setMsg(how + ' · ' + result.width + ' × ' + result.height + ' px.' + softenNote(result) + ' Looks good.', 'ok');
       } catch (err) {
         if (err && err.code === 'cancelled') { hideProgress(); setBusy(false); setMsg('Cancelled.'); renderUI(); return; }
         console.error('Photo preparation failed', err);
@@ -565,6 +605,7 @@
         if (search) search.focus();
       });
       profileFile.addEventListener('change', onPickFile);
+      if (profileSoften) profileSoften.addEventListener('change', onSoftenToggle);
       profileCancel.addEventListener('click', () => {
         if (uploadToken) uploadToken.cancelled = true;
         uploadToken = null;

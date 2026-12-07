@@ -255,17 +255,15 @@
       return out;
     }
 
-    // স্বচ্ছ অংশের চারপাশ কেটে, সাইটের ১৭৮০ × ৯৬০ বাক্সে বসানো (কোনো শ্যাডো যোগ করা হয় না)
-    function fitCutout(source) {
-      const w = source.width;
-      const h = source.height;
-      const ctx = source.getContext('2d', { willReadFrequently: true });
-      const data = ctx.getImageData(0, 0, w, h).data;
+    // ===== কাটা (cropped) কিনারা চেনা ও নরম করে মিলিয়ে দেওয়া =====
+    // মূল ছবিতে বাইকের কোনো অংশ (যেমন চাকা) ফ্রেমের বাইরে কাটা থাকলে সেই কিনারায় সোজা কাটা দাগ থেকে যায়।
+    // নতুন অংশ আঁকা সম্ভব নয়, তাই ওই কিনারায় ছবিটা ধীরে ধীরে স্বচ্ছ করে দেওয়া হয়; সাইটের মাটির ছায়া তখন স্বাভাবিক দেখায়।
+    // এই দুটি ফাংশন শুধু পিক্সেল ডেটা নিয়ে কাজ করে (RGBA, Uint8ClampedArray)।
+    function cutoutBounds(data, w, h) {
       let minX = w;
       let minY = h;
       let maxX = -1;
       let maxY = -1;
-
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
           if (data[(y * w + x) * 4 + 3] > 12) {
@@ -276,13 +274,107 @@
           }
         }
       }
-      if (maxX < 0) return null;
+      return maxX < 0 ? null : { minX, minY, maxX, maxY };
+    }
+
+    // কোন কিনারায় বাইক ছবির প্রান্ত ছুঁয়ে কাটা পড়েছে: { top, bottom, left, right }
+    function detectCroppedEdges(data, w, h, bounds) {
+      const b = bounds || cutoutBounds(data, w, h);
+      const none = { top: false, bottom: false, left: false, right: false };
+      if (!b) return none;
+
+      const band = Math.max(2, Math.round(Math.min(w, h) * 0.004));
+      const bw = b.maxX - b.minX + 1;
+      const bh = b.maxY - b.minY + 1;
+
+      // সারি/কলাম ধরে দেখা: প্রান্তের কাছাকাছি কতটা অংশ প্রায় অস্বচ্ছ, আর সবচেয়ে লম্বা টানা অংশ কত
+      function scan(length, from, hit) {
+        let total = 0;
+        let run = 0;
+        let longest = 0;
+        for (let i = from; i < from + length; i++) {
+          if (hit(i)) { total++; run++; if (run > longest) longest = run; } else run = 0;
+        }
+        return { total, longest };
+      }
+      const opaqueAt = (x, y) => data[(y * w + x) * 4 + 3] > 140;
+      const enough = (r, size) => r.total >= Math.max(16, size * 0.04) && r.longest >= Math.max(10, size * 0.02);
+
+      const edges = { top: false, bottom: false, left: false, right: false };
+
+      if (b.maxY >= h - band) {
+        edges.bottom = enough(scan(bw, b.minX, x => {
+          for (let y = h - band; y < h; y++) if (opaqueAt(x, y)) return true;
+          return false;
+        }), bw);
+      }
+      if (b.minY <= band - 1) {
+        edges.top = enough(scan(bw, b.minX, x => {
+          for (let y = 0; y < band; y++) if (opaqueAt(x, y)) return true;
+          return false;
+        }), bw);
+      }
+      if (b.minX <= band - 1) {
+        edges.left = enough(scan(bh, b.minY, y => {
+          for (let x = 0; x < band; x++) if (opaqueAt(x, y)) return true;
+          return false;
+        }), bh);
+      }
+      if (b.maxX >= w - band) {
+        edges.right = enough(scan(bh, b.minY, y => {
+          for (let x = w - band; x < w; x++) if (opaqueAt(x, y)) return true;
+          return false;
+        }), bh);
+      }
+      return edges;
+    }
+
+    function smoothstep(t) {
+      const c = t < 0 ? 0 : (t > 1 ? 1 : t);
+      return c * c * (3 - 2 * c);
+    }
+
+    // চিহ্নিত কিনারাগুলোর কাছে alpha ধীরে ধীরে ০ এ নামানো (শুধু alpha বদলায়, রং নয়)
+    function applyEdgeFade(data, w, h, edges) {
+      if (!edges || !(edges.top || edges.bottom || edges.left || edges.right)) return false;
+      const bandV = Math.max(18, Math.min(140, Math.round(h * 0.08)));
+      const bandH = Math.max(18, Math.min(120, Math.round(w * 0.05)));
+
+      for (let y = 0; y < h; y++) {
+        let fy = 1;
+        if (edges.bottom && h - 1 - y < bandV) fy = Math.min(fy, smoothstep((h - 1 - y + 0.5) / bandV));
+        if (edges.top && y < bandV) fy = Math.min(fy, smoothstep((y + 0.5) / bandV));
+        for (let x = 0; x < w; x++) {
+          let f = fy;
+          if (edges.right && w - 1 - x < bandH) f = Math.min(f, smoothstep((w - 1 - x + 0.5) / bandH));
+          if (edges.left && x < bandH) f = Math.min(f, smoothstep((x + 0.5) / bandH));
+          if (f < 1) {
+            const i = (y * w + x) * 4 + 3;
+            data[i] = Math.round(data[i] * f);
+          }
+        }
+      }
+      return true;
+    }
+
+    // স্বচ্ছ অংশের চারপাশ কেটে, সাইটের ১৭৮০ × ৯৬০ বাক্সে বসানো (মাটির ছায়া সাইটের ক্যারোসেলই আঁকে)
+    // soften = true হলে কাটা কিনারা নরম করা হয়
+    function fitCutout(source, soften) {
+      const w = source.width;
+      const h = source.height;
+      const ctx = source.getContext('2d', { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, w, h).data;
+      const bounds = cutoutBounds(data, w, h);
+      if (!bounds) return null;
+      const { minX, minY, maxX, maxY } = bounds;
 
       const cropW = maxX - minX + 1;
       const cropH = maxY - minY + 1;
       if (cropW < MIN_CUTOUT_W) {
         throw fail('The bike in this photo is only ' + cropW + ' px wide. Use a closer photo or a higher-resolution one.', 'small');
       }
+
+      const edges = detectCroppedEdges(data, w, h, bounds);
 
       const padX = Math.max(2, Math.round(cropW * 0.01));
       const padY = Math.max(2, Math.round(cropH * 0.01));
@@ -303,11 +395,18 @@
       const out = document.createElement('canvas');
       out.width = dw;
       out.height = dh;
-      const octx = out.getContext('2d');
+      const octx = out.getContext('2d', { willReadFrequently: true });
       octx.imageSmoothingEnabled = true;
       octx.imageSmoothingQuality = 'high';
       octx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
-      return { canvas: out, width: dw, height: dh };
+
+      let softened = false;
+      if (soften) {
+        const img = octx.getImageData(0, 0, dw, dh);
+        softened = applyEdgeFade(img.data, dw, dh, edges);
+        if (softened) octx.putImageData(img, 0, 0);
+      }
+      return { canvas: out, width: dw, height: dh, edges, softened };
     }
 
     async function exportUnderLimit(fitted) {
@@ -373,33 +472,44 @@
       onStage('fit');
       await waitForPaint();
 
-      const fitted = fitCutout(cutout);
-      if (!fitted) throw fail('Nothing was left after removing the background. Try another photo.', 'empty');
+      // soften: কাটা কিনারা নরম করা (ডিফল্ট চালু)। refit(soften) একই কাটআউট থেকে আবার তৈরি করে
+      async function build(soften) {
+        const fitted = fitCutout(cutout, soften);
+        if (!fitted) throw fail('Nothing was left after removing the background. Try another photo.', 'empty');
 
-      const exported = await exportUnderLimit(fitted);
-      const previewUrl = URL.createObjectURL(exported.blob);
+        const exported = await exportUnderLimit(fitted);
+        const previewUrl = URL.createObjectURL(exported.blob);
 
-      const img = new Image();
-      img.decoding = 'async';
-      img.src = previewUrl;
-      try {
-        await img.decode();
-      } catch (err) {
-        // প্রিভিউ তবুও কাজ করবে; আপলোডের সময় আবার চেষ্টা হবে
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = previewUrl;
+        try {
+          await img.decode();
+        } catch (err) {
+          // প্রিভিউ তবুও কাজ করবে; আপলোডের সময় আবার চেষ্টা হবে
+        }
+
+        return {
+          blob: exported.blob,
+          width: exported.width,
+          height: exported.height,
+          previewUrl,
+          img,
+          engine,
+          edges: fitted.edges,
+          softened: fitted.softened,
+          refit: build
+        };
       }
 
-      return {
-        blob: exported.blob,
-        width: exported.width,
-        height: exported.height,
-        previewUrl,
-        img,
-        engine
-      };
+      return build(opts.softenEdges !== false);
     }
 
     window.HMBG = {
       prepareBikePhoto,
-      isSupported
+      isSupported,
+      // পরীক্ষা ও পুনর্ব্যবহারের জন্য: শুধু পিক্সেল ডেটা নিয়ে কাজ করে
+      detectCroppedEdges,
+      applyEdgeFade
     };
   })();
