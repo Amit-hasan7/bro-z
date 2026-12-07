@@ -121,6 +121,8 @@ Then add the live URL in Supabase → **Authentication → URL Configuration**.
 ## 6) What users see
 
 - First visit: `login.html` (sign in / sign up tabs).
-- New account → `profile.html` → name, bio, social links, bike search and photo.
-- Until the first bike is uploaded, `index.html` shows the empty state with an
-  **Upload your bike** button.
+- New account → `index.html` carousel, where the rider can browse everyone's slides.
+- Upload is optional: a **+ Add your bike** button appears under the search box until
+  the rider has their own slide. The account avatar (top right) opens the same profile page.
+- Until the first bike is uploaded on a brand-new site, `index.html` shows the empty state
+  with an **Upload your bike** button.

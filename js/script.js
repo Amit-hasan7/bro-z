@@ -1067,6 +1067,7 @@
     const acctBtn = document.getElementById('acctBtn');
     const acctBtnIcon = document.getElementById('acctBtnIcon');
     const acctBtnInitial = document.getElementById('acctBtnInitial');
+    const uploadBikeCta = document.getElementById('uploadBikeCta');
 
     // লেখা সুরক্ষিত করা: HTML এ বসানোর আগে বিশেষ চিহ্ন এড়ানো, আর ব্যবহারকারীর নাম ছোট ও পরিষ্কার রাখা
     function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -1315,6 +1316,13 @@
         .catch(() => {});
     }
 
+    // নিজের কোনো স্লাইড না থাকলে স্লাইড পেজে "Add your bike" দেখানো হয়
+    function updateUploadCta() {
+      if (!uploadBikeCta) return;
+      const hasSlide = !!(sessionUser && SLIDES.some(s => s.userId === sessionUser.id));
+      uploadBikeCta.hidden = !sessionUser || hasSlide || COUNT === 0;
+    }
+
     // স্লাইড আছে কি নেই তার ভিত্তিতে UI দেখানো/লুকানো (empty state ↔ ক্যারোসেল)
     function updateEmptyState() {
       const empty = COUNT === 0;
@@ -1378,7 +1386,7 @@
 
       // ডাটাবেস থেকে সবার আপলোড করা স্লাইড আনা। কোনো স্লাইড না থাকলে empty state দেখানো হয়
       imageReady = true;
-      loadCommunity().then(() => { updateEmptyState(); checkReady(); if (revealed) startFirstAutoplay(); });
+      loadCommunity().then(() => { updateEmptyState(); updateUploadCta(); checkReady(); if (revealed) startFirstAutoplay(); });
 
       // অ্যানিমেশন লুপ চালু। ৬ সেকেন্ডের মধ্যে কিছু লোড না হলেও পেজ দেখানো হবে
       requestAnimationFrame(tick); setTimeout(reveal, 6000);

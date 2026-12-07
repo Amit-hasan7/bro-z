@@ -134,9 +134,9 @@
           return;
         }
 
-        // নতুন রাইডার আগে নিজের নাম ও বাইক সেট করবে
-        setMsg('Success! Let’s set up your profile…', 'ok');
-        location.replace('profile.html?welcome=1');
+        // নতুন রাইডার আগে স্লাইডে অন্য রাইডারদের বাইক দেখবে; চাইলে পরে প্রোফাইল থেকে নিজের বাইক যোগ করবে
+        setMsg('Success! Taking you to the slides…', 'ok');
+        location.replace('index.html');
         return;
       }
 
