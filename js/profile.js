@@ -54,6 +54,7 @@
     let pendingFile = null;
     let pendingInfo = null;
     let uploadToken = null;
+    let editorOpen = false; // "Add your bike photo" চাপলে এডিটর (সার্চসহ) আগেই খোলে
 
     function setMsg(text, kind) {
       profileMsg.textContent = text || '';
@@ -259,10 +260,12 @@
         profileBikeImg.hidden = true;
       }
 
-      const showEditor = !!(mySlide || pendingFile);
+      const showEditor = !!(mySlide || pendingFile || editorOpen);
       profileBikeEditor.hidden = !showEditor;
       profileDropText.textContent = mySlide ? 'Replace photo' : 'Choose photo';
       profileBikeEmpty.hidden = showEditor;
+
+      if (window.HMBikeSuggest) window.HMBikeSuggest.refresh();
 
       setMsg('');
       setBusy(false);
@@ -481,6 +484,7 @@
 
       removeStorageFiles(null);
       mySlide = null;
+      editorOpen = false;
       pendingFile = null; pendingInfo = null;
       profilePreview.hidden = true; profilePreviewWrap.hidden = true;
       renderUI();
@@ -553,7 +557,13 @@
       profileSignOut.addEventListener('click', async () => {
         if (sb) await sb.auth.signOut();
       });
-      profileAddBike.addEventListener('click', () => profileFile.click());
+      profileAddBike.addEventListener('click', () => {
+        // এডিটর খুলে দেওয়া হয়: ছবি বাছার আগেই বাইক সার্চ করা যায়
+        editorOpen = true;
+        renderUI();
+        const search = document.getElementById('bikeSearchInput');
+        if (search) search.focus();
+      });
       profileFile.addEventListener('change', onPickFile);
       profileCancel.addEventListener('click', () => {
         if (uploadToken) uploadToken.cancelled = true;

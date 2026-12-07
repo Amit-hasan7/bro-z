@@ -259,3 +259,62 @@
   .profileBikeEditor{display:grid;gap:12px;margin-top:10px}
   .profileBikeEditor[hidden]{display:none}
   .profileBikeActions{display:flex;flex-direction:column;gap:6px}
+
+  /* ===== Bike search + suggestions ===== */
+  .bikeSearch{display:grid;gap:6px;padding-bottom:4px}
+  .bikeSearchBox{position:relative}
+  .bikeSearch .profileField{gap:0}
+  #bikeSearchInput{
+    width:100%;
+    padding:10px 12px;
+    border-radius:10px;
+    border:1px solid #d7dae0;
+    background:#fff;
+    font:inherit;
+    font-size:14px;
+  }
+  #bikeSearchInput:focus{border-color:#ee2a7b;box-shadow:inset 0 0 0 2px #ee2a7b;outline:none}
+
+  .bikeSuggest{
+    position:absolute;
+    left:0;right:0;
+    top:calc(100% + 6px);
+    z-index:20;
+    list-style:none;
+    max-height:288px;
+    overflow-y:auto;
+    padding:6px;
+    border-radius:14px;
+    background:#fff;
+    box-shadow:0 14px 40px rgba(20,20,30,.28),0 0 0 1px rgba(29,34,43,.08);
+  }
+  .bikeSuggest[hidden]{display:none}
+  .bikeSuggestItem{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:10px;
+    padding:10px 12px;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:14px;
+    color:#1d222b;
+  }
+  .bikeSuggestItem b{font-weight:560}
+  .bikeSuggestItem span{font-size:12px;color:#6a6f78;white-space:nowrap}
+  .bikeSuggestItem.is-active,.bikeSuggestItem:hover{background:rgba(238,42,123,.1)}
+  .bikeSuggestEmpty{padding:12px;font-size:13px;color:#6a6f78}
+
+  .bikeAutoCard{
+    padding:12px 14px;
+    border-radius:12px;
+    background:linear-gradient(135deg,rgba(249,168,37,.14),rgba(238,42,123,.1) 55%,rgba(98,40,215,.12));
+    box-shadow:inset 0 0 0 1px rgba(238,42,123,.18);
+  }
+  .bikeAutoCard[hidden]{display:none}
+  .bikeAutoTitle{font-size:14px;font-weight:600;color:#1d222b}
+  .bikeAutoText{margin-top:3px;font-size:12px;line-height:1.45;color:#5b6069}
+  .bikeAutoGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin-top:10px}
+  .bikeAutoGrid dt{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#6a6f78}
+  .bikeAutoGrid dd{font-size:14px;font-weight:560;color:#1d222b}
+  @media (min-width:560px){.bikeAutoGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}

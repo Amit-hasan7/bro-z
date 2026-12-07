@@ -1101,6 +1101,45 @@
       const engine = cleanText(rec.bike_engine, 30) || '—';
       const note = cleanText(rec.bike_note, 200);
       const socials = window.HMSocial ? window.HMSocial.normalizeLinks(profile && profile.social_links) : [];
+
+      // বাইকের নাম ক্যাটালগে মিললে (প্রোফাইলের সার্চ থেকে বাছা) পুরো স্পেক তথ্য প্যানেলে বসে
+      const cat = (window.HMBikes && bike) ? window.HMBikes.find(bike) : null;
+      if (cat) {
+        const catMore = [
+          ['Rider', name],
+          ['Bike', cat.name],
+          ['Year', year],
+          ['Engine', engine !== '—' ? engine : cat.engine],
+          ['Power', cat.power],
+          ['Torque', cat.torque],
+          ['Top speed', cat.top],
+          ['Mileage', cat.mileage],
+          ['Weight', cat.weight],
+          ['Fuel tank', cat.tank],
+          ['Gearbox', cat.gearbox],
+          ['Added', added],
+          ['Image', res + ' px PNG'],
+          ['Source', 'Uploaded by a HalvenMotos rider']
+        ];
+        if (note) catMore.splice(11, 0, ['Note', note]);
+        socials.forEach(url => catMore.push(['Social', url]));
+        return {
+          model: cat.name,
+          tag: 'Community rider · ' + name,
+          specs: [
+            ['pin', 'Year', year],
+            ['engine', 'Engine', cat.cc],
+            ['bolt', 'Power', cat.power],
+            ['gauge', 'Top speed', cat.top],
+            ['drop', 'Mileage', cat.mileage],
+            ['weight', 'Weight', cat.weight]
+          ],
+          story: [2, 3, 5],
+          more: catMore,
+          note: 'Specs come from the HalvenMotos bike catalog and are approximate. The photo, year and note were added by the rider.'
+        };
+      }
+
       const more = [
         ['Rider', name],
         ['Bike', bike || 'Not specified'],
@@ -1133,6 +1172,14 @@
       return sb.storage.from(SLIDES_BUCKET).getPublicUrl(rec.image_path).data.publicUrl + '?v=' + encodeURIComponent(rec.updated_at || rec.created_at || '');
     }
 
+    // ক্যাটালগের বাইক হলে কোম্পানির নাম, ছোট নাম ও cc দিয়েও সার্চে স্লাইড পাওয়া যায়
+    function catalogKeys(bike) {
+      const cat = (window.HMBikes && bike) ? window.HMBikes.find(bike) : null;
+      if (!cat) return [];
+      return [cat.make.toLowerCase(), cat.model.toLowerCase(), cat.cc.toLowerCase()]
+        .concat(cat.aliases.map(x => x.toLowerCase()));
+    }
+
     // একটি ডাটাবেস রেকর্ড থেকে স্লাইড যোগ করা (আগে থেকে থাকলে সেটাই আপডেট)। স্লাইডের index ফেরত দেয়
     // refreshImage শুধু নতুন ছবি আপলোডের সময় true — প্রোফাইল বদলালে পুরোনো টেক্সচারই থাকে
     function applySlideRecord(rec, refreshImage) {
@@ -1145,6 +1192,7 @@
         .concat(name.toLowerCase().split(' '), bike ? [bike.toLowerCase()] : [])
         .concat(rec.bike_year ? [String(rec.bike_year)] : [])
         .concat(rec.bike_engine ? [String(rec.bike_engine).toLowerCase()] : [])
+        .concat(catalogKeys(bike))
         .filter(Boolean);
       const idx = SLIDES.findIndex(x => x.userId === rec.user_id);
       if (idx >= 0) {

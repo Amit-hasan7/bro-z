@@ -86,6 +86,19 @@
 
             <!-- bike details + photo upload: এই অংশ সবসময় ব্যবহারযোগ্য (প্রথমবার আপলোডেও) -->
             <div class="profileBikeEditor" id="profileBikeEditor" hidden>
+              <!-- বাইকের নাম লিখলে সাজেশন আসে; একটি বেছে নিলে মডেল, বছর ও ইঞ্জিন নিজে ভরে যায় -->
+              <div class="bikeSearch" id="bikeSearch">
+                <label class="profileField" for="bikeSearchInput">
+                  <span class="profileFieldLabel">Search your bike</span>
+                </label>
+                <div class="bikeSearchBox">
+                  <input id="bikeSearchInput" type="text" role="combobox" aria-expanded="false" aria-controls="bikeSuggest" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="e.g. R15, Pulsar, Gixxer, Hornet…">
+                  <ul class="bikeSuggest" id="bikeSuggest" role="listbox" aria-label="Bike suggestions" hidden></ul>
+                </div>
+                <p class="profileNote">Pick a suggestion to auto-fill the model, year and engine. Can’t find your bike? Type the details below.</p>
+                <div class="bikeAutoCard" id="bikeAutoCard" aria-live="polite" hidden></div>
+              </div>
+
               <label class="profileField">
                 <span class="profileFieldLabel">Bike model</span>
                 <input id="profileBikeModelInput" type="text" maxlength="30" autocomplete="off" placeholder="e.g. Yamaha R15">
@@ -141,6 +154,8 @@
   <script src="js/auth-gate.js"></script>
   <script src="js/social.js"></script>
   <script src="js/bg-remove.js"></script>
+  <script src="js/bike-catalog.js"></script>
+  <script src="js/bike-suggest.js"></script>
   <script src="js/profile.js"></script>
 </body>
 </html>

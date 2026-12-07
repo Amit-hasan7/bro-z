@@ -1,45 +1,104 @@
-# HalvenMotos — launch guide
+# HalvenMotos — launch & deployment guide
 
-A static rider gallery: users sign up with a username + password, upload a bike
-photo (background removed in the browser), and their bike appears in the
-carousel. Content lives in Supabase; the site itself is static.
+A static rider gallery: users sign up with a username + password, search for their
+bike (auto-fills the model, year, engine and specs), upload a photo (background
+removed in the browser), and their bike appears in the carousel. Content lives in
+Supabase; the site itself is static (no build step).
 
-## 1) Supabase setup (once)
+## Folder structure
+
+```
+index.html  login.html  profile.html
+css/   style.css  auth.css  gate.css  profile.css
+js/    config.js  supabase.js  auth-gate.js  social.js  bg-remove.js
+       bike-catalog.js   <- NEW: bike list + specs (edit this to add bikes)
+       bike-suggest.js   <- NEW: search box + suggestions on the profile page
+       script.js  login.js  profile.js
+README.md  supabase-reset.sql
+```
+
+## What's new: bike search & auto-fill
+
+1. On `profile.html`, press **Add your bike photo** (or open the bike section of an
+   existing slide). A **Search your bike** box appears at the top of it.
+2. Type part of a name (`r15`, `pulsar 150`, `gixxer`, `hornet`, `duke`, `155`…).
+   Suggestions appear; use the mouse, or ↑ ↓ and Enter.
+3. Picking one fills **Bike model**, **Year** (newest model year, editable) and **Engine**,
+   and shows a card with the specs that will be used.
+4. After **Upload bike photo** / **Save profile**, the carousel's information bar shows
+   Year, Engine, Power, Top speed, Mileage and Weight. **View Full Specs** also lists
+   Torque, Fuel tank and Gearbox. The "Add Story" image shows Power, Top speed and Weight.
+5. Bikes that are not in the catalog still work: type the details by hand and the
+   old information bar (Rider, Bike, Year, Engine…) is shown.
+6. The carousel search box also finds a slide by make (`yamaha`), model or cc.
+
+**No database change is needed.** The profile page saves the catalog's exact bike
+name, and the carousel looks the specs up again from `js/bike-catalog.js`.
+
+To add a bike, add one line to `js/bike-catalog.js`:
+
+```js
+B('Make', 'Model', firstYear, lastYear_or_null, 'cc', 'Engine text', 'power', 'torque', 'top speed', 'mileage', 'weight', 'tank', 'gearbox', ['search', 'aliases']);
+```
+
+Keep the full name (`Make Model`) and the engine text at 30 characters or fewer.
+Spec figures are approximate, so check them against the manufacturer if accuracy matters.
+
+## 1) Supabase setup (first launch only)
 
 1. Supabase Dashboard → **SQL Editor** → paste all of `supabase-setup.sql` → **Run**.
-   This creates `profiles`, `slides`, row-level-security policies and the public
-   `bike-slides` storage bucket. It also removes stray policies, so re-run it if
-   the project had an older setup.
-2. Check the verification output at the bottom of the script: both tables must
-   show `rowsecurity = true`, and only the `authenticated` role should have
-   policies. Without login, `slides` and `profiles` must **not** be readable.
+   (This file is not part of this zip. Use the copy you already have.)
+   It creates `profiles`, `slides`, row-level-security policies and the public
+   `bike-slides` storage bucket.
+2. Check the verification output: both tables must show `rowsecurity = true`.
 3. **Authentication → Sign In / Providers → Email** → turn **Confirm email OFF**
    (usernames are mapped to `@halvenmotos.local` addresses, so no real email is sent).
 4. Keep **Allow new users to sign up** ON.
 
 ## 2) Launch-day reset (once, right before launch)
 
-Run `supabase-reset.sql` in the **SQL Editor**. It deletes every account,
-profile, slide and photo row. Then clear the files:
+Run `supabase-reset.sql` in the **SQL Editor**, then **Storage → `bike-slides` →
+select all → Delete**. Verify the SQL output shows `0` for accounts, profiles,
+slides and photos.
 
-**Storage → `bike-slides` → select all → Delete**.
-
-Verify the SQL output shows `0` for accounts, profiles, slides and photos.
-
-> ⚠️ Never run `supabase-reset.sql` again after real users have signed up.
+> ⚠️ Never run `supabase-reset.sql` after real users have signed up.
 
 ## 3) Deploy
 
-Static site — Netlify / Vercel / Cloudflare Pages / GitHub Pages.
-No build command; publish directory = repository root.
+No build command. Publish directory = the folder that contains `index.html`.
 
-After deploying, add the site URL in Supabase → **Authentication → URL Configuration**.
+**Netlify (easiest):** Netlify → Add new site → **Deploy manually** → drag the unzipped
+`halvenmotos` folder into the box. To update later: Deploys → drag the folder again.
 
-## 4) What users see
+**Cloudflare Pages:** Workers & Pages → Create → Pages → **Upload assets** → upload the folder.
+
+**Vercel:** `vercel --prod` from inside the folder (framework preset: Other, no build command).
+
+**GitHub Pages:** push the files to the repository root → Settings → Pages →
+deploy from branch `main` / root.
+
+Then add the live URL in Supabase → **Authentication → URL Configuration**.
+
+## 4) Updating a site that is already live (this update)
+
+1. Unzip and replace the old files with the new ones (same folder structure).
+2. Do **not** run any SQL. Do **not** run `supabase-reset.sql`.
+3. Hard-refresh the site (Ctrl+Shift+R, or clear the cache on mobile) so the browser
+   loads the new `js/` and `css/` files.
+
+## 5) Quick test after deploy
+
+1. Sign in → `profile.html` → Add your bike photo → type `r15` → pick **Yamaha R15 V4**.
+   Model, year and engine must fill in, and a spec card appears.
+2. Choose a photo → **Upload bike photo**.
+3. Open `index.html`: the information bar under your bike should show the specs.
+   Press **View Full Specs** to see the full list.
+4. Type a bike that is not in the list: the form still saves and the slide shows
+   the basic details.
+
+## 6) What users see
 
 - First visit: `login.html` (sign in / sign up tabs).
-- New account → `profile.html` → add a name, bio, social links and a bike photo.
-- The photo is processed on-device (background removed), then shown in the
-  carousel on `index.html`.
+- New account → `profile.html` → name, bio, social links, bike search and photo.
 - Until the first bike is uploaded, `index.html` shows the empty state with an
   **Upload your bike** button.
