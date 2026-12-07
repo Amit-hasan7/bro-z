@@ -475,92 +475,105 @@
       stroke-linejoin:round;
     }
 
-    /* নিচের স্পেক প্যানেলের বেস স্টাইল */
+    /* নিচের স্পেক প্যানেলের বেস স্টাইল: ছোট, গ্লাসি "cockpit" রেল */
     .specPanel{
       position:absolute;
       z-index:4;
       left:50%;
       transform:translateX(-50%);
-      background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(244,244,247,.84));
-      border:1px solid rgba(255,255,255,.6);
-      box-shadow:0 14px 44px rgba(15,10,25,.22),inset 0 1px 0 rgba(255,255,255,.75);
+      background:
+        linear-gradient(115deg,rgba(255,255,255,.55),rgba(255,255,255,0) 38%),
+        radial-gradient(120% 180% at 0% 0%,var(--accent-soft,rgba(255,255,255,.9)) 0%,rgba(255,255,255,0) 58%),
+        linear-gradient(160deg,rgba(255,255,255,.94),rgba(243,244,248,.86));
+      border:1px solid rgba(255,255,255,.74);
+      box-shadow:0 12px 34px rgba(15,10,25,.2),inset 0 1px 0 rgba(255,255,255,.8),0 0 0 1px rgba(29,34,43,.035);
       backdrop-filter:blur(16px) saturate(1.35);
       -webkit-backdrop-filter:blur(16px) saturate(1.35);
     }
     .specPanel::after{
       content:"";
       position:absolute;
-      left:24px;
-      right:24px;
+      left:18px;
+      right:18px;
       top:0;
       height:2px;
       border-radius:0 0 4px 4px;
       background:linear-gradient(90deg,transparent,var(--accent,#ee2a7b),transparent);
+      transform-origin:50% 0;
       pointer-events:none;
     }
-    .specPanel.swap .specText,
-    .specPanel.swap .specIcon,
-    .specPanel.swap .panelTitle{animation:specIn .5s cubic-bezier(.22,1,.36,1) both}
-    @keyframes specIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
-    /* প্যানেলের উপরের লাইন: "Bike Spec Details" + View Full Specs বাটন */
+    .specPanel.swap::after{animation:specSweep .65s cubic-bezier(.22,1,.36,1) both}
+    .specPanel.swap .panelTitle{animation:specIn .45s cubic-bezier(.22,1,.36,1) both}
+    .specPanel.swap .specItem{animation:specIn .45s cubic-bezier(.22,1,.36,1) backwards}
+    .specPanel.swap .specItem:nth-child(2){animation-delay:.035s}
+    .specPanel.swap .specItem:nth-child(3){animation-delay:.07s}
+    .specPanel.swap .specItem:nth-child(4){animation-delay:.105s}
+    .specPanel.swap .specItem:nth-child(5){animation-delay:.14s}
+    .specPanel.swap .specItem:nth-child(6){animation-delay:.175s}
+    .specPanel.swap .specIcon{animation:specPop .5s cubic-bezier(.22,1,.36,1) backwards}
+    @keyframes specIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    @keyframes specPop{from{opacity:0;transform:scale(.78)}to{opacity:1;transform:none}}
+    @keyframes specSweep{from{transform:scaleX(.08);opacity:0}35%{opacity:1}to{transform:scaleX(1);opacity:1}}
+    /* প্যানেলের উপরের লাইন: বাইকের নাম + Full Specs বাটন */
     .panelHead{
       display:flex;
       justify-content:space-between;
       align-items:center;
-      gap:12px;
+      gap:10px;
     }
     .panelTitleRow{
       display:flex;
       align-items:center;
-      gap:9px;
+      gap:8px;
       min-width:0;
       flex:1;
     }
     .panelTitle{
       display:block;
+      flex:1;
       min-width:0;
       overflow:hidden;
       white-space:nowrap;
       text-overflow:ellipsis;
       line-height:1;
-      font-weight:560;
+      font-weight:600;
       letter-spacing:-.013em;
     }
     .panelTitle::before{
       content:"";
       display:inline-block;
-      width:.46em;
-      height:.46em;
-      margin-right:.6em;
+      width:.42em;
+      height:.42em;
+      margin-right:.5em;
       border-radius:50%;
       vertical-align:.06em;
       background:var(--accent,#ee2a7b);
-      box-shadow:0 0 0 .22em rgba(29,34,43,.06);
+      box-shadow:0 0 0 .2em rgba(29,34,43,.06);
     }
     .socialLinks{
       display:flex;
-      flex-wrap:wrap;
+      flex-wrap:nowrap;
       align-items:center;
-      gap:6px;
-      margin-top:9px;
+      gap:5px;
+      min-width:0;
     }
     .socialLink{
       display:inline-flex;
       align-items:center;
       justify-content:center;
       flex:none;
-      width:24px;
-      height:24px;
+      width:22px;
+      height:22px;
       border-radius:50%;
       color:#1d222b;
       background:#fff;
-      box-shadow:inset 0 0 0 1px rgba(29,34,43,.08),0 2px 7px rgba(20,20,30,.12);
+      box-shadow:inset 0 0 0 1px rgba(29,34,43,.08),0 2px 6px rgba(20,20,30,.11);
       transition:transform .2s ease,box-shadow .2s ease;
     }
     .socialLink:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px rgba(29,34,43,.12),0 4px 12px rgba(20,20,30,.2)}
     .socialLink:focus-visible{outline:2px solid var(--accent,#ee2a7b);outline-offset:2px}
     .socialLink[hidden]{display:none}
-    .socialLink svg{display:block;width:14px;height:14px;fill:currentColor}
+    .socialLink svg{display:block;width:13px;height:13px;fill:currentColor}
     .socialLink[data-platform="instagram"]{color:#e4405f}
     .socialLink[data-platform="facebook"]{color:#1877f2}
     .socialLink[data-platform="tiktok"]{color:#111}
@@ -575,17 +588,21 @@
       display:flex;
       align-items:center;
       justify-content:center;
-      gap:.45em;
+      gap:.4em;
       flex:none;
+      padding:0 12px;
+      height:24px;
       border-radius:99px;
-      background:#fff;
-      box-shadow:0 2px 8px rgba(20,20,30,.09),inset 0 0 0 1px rgba(29,34,43,.06);
-      font-weight:530;
-      letter-spacing:.006em;
+      background:rgba(255,255,255,.92);
+      box-shadow:0 1px 4px rgba(20,20,30,.08),inset 0 0 0 1px rgba(29,34,43,.07);
+      font-weight:600;
+      letter-spacing:.012em;
       white-space:nowrap;
+      transition:background-color .2s ease,color .2s ease,box-shadow .2s ease;
     }
     .specsButton::after{content:"\2192";transition:transform .25s}
-    .specsButton:hover::after{transform:translateX(3px)}
+    .specsButton:hover{background:#1d222b;color:#fff;box-shadow:0 6px 16px rgba(15,10,25,.2)}
+    .specsButton:hover::after{transform:translateX(2px)}
     /* ৬টি স্পেক আইটেমের গ্রিড */
     .specList{
       list-style:none;
@@ -597,6 +614,8 @@
       align-items:center;
       position:relative;
       min-width:0;
+      border-radius:6px;
+      transition:background-color .2s ease;
     }
     .specItem + .specItem::before{
       content:"";
@@ -605,7 +624,7 @@
       top:0;
       bottom:0;
       width:1px;
-      background:rgba(29,34,43,.11);
+      background:linear-gradient(180deg,transparent,rgba(29,34,43,.14) 22%,rgba(29,34,43,.14) 78%,transparent);
       pointer-events:none;
     }
     .specItem:nth-child(1)::before{display:none}
@@ -619,38 +638,65 @@
       height:auto;
       flex:none;
       box-sizing:content-box;
-      padding:6px;
-      border-radius:50%;
-      background:rgba(29,34,43,.06);
+      padding:5px;
+      border-radius:8px;
+      color:var(--accent-ink,#3d444f);
+      background:var(--accent-soft,rgba(29,34,43,.06));
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.55);
+      transition:background-color .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease;
     }
-    .specText dl{line-height:1.2}
+    @media (hover:hover){
+      .specItem:hover{background:rgba(29,34,43,.045)}
+      .specItem:hover .specIcon{
+        color:#fff;
+        background:var(--accent-ink,#1d222b);
+        box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);
+        transform:translateY(-1px);
+      }
+    }
+    .specText{min-width:0}
+    .specText dl{
+      display:flex;
+      flex-wrap:wrap;
+      align-items:baseline;
+      gap:0 5px;
+      line-height:1.15;
+      min-width:0;
+    }
     .specLabel{
-      color:#6a6f78;
-      font-weight:400;
+      color:#737983;
+      font-weight:500;
+      font-size:10px;
+      letter-spacing:.06em;
+      text-transform:uppercase;
       white-space:nowrap;
     }
     .specValue{
-      font-weight:560;
-      letter-spacing:.008em;
+      font-weight:650;
+      letter-spacing:.005em;
+      font-variant-numeric:tabular-nums;
       white-space:nowrap;
     }
 
     /* ডেস্কটপ (চওড়া স্ক্রিন): প্যানেলে ৬টি স্পেক এক লাইনে */
     .hero.wide .specPanel{
-      bottom:calc(var(--u) * 29);
-      width:min(calc(100% - 48px),max(calc(var(--u) * 1313),880px));
-      padding:calc(var(--u) * 16) calc(var(--u) * 29) calc(var(--u) * 13.5) calc(var(--u) * 32);
-      border-radius:max(12px,calc(var(--u) * 17));
+      bottom:calc(var(--u) * 22);
+      width:min(calc(100% - 48px),max(calc(var(--u) * 1180),840px));
+      padding:calc(var(--u) * 10) calc(var(--u) * 18);
+      border-radius:max(12px,calc(var(--u) * 15));
     }
-    .hero.wide .panelHead{height:max(24px,calc(var(--u) * 30))}
-    .hero.wide .panelTitle{font-size:max(13px,calc(var(--u) * 18))}
+    .hero.wide .panelHead{height:max(22px,calc(var(--u) * 24))}
+    .hero.wide .panelTitle{font-size:max(12px,calc(var(--u) * 14.5))}
+    .hero.wide .socialLinks{gap:5px}
+    .hero.wide .socialLink{width:20px;height:20px}
+    .hero.wide .socialLink svg{width:12px;height:12px}
     .hero.wide .specsButton{
-      width:max(100px,calc(var(--u) * 135));
-      height:max(24px,calc(var(--u) * 30));
-      font-size:max(11px,calc(var(--u) * 12.5));
+      height:max(22px,calc(var(--u) * 24));
+      padding:0 max(10px,calc(var(--u) * 13));
+      font-size:max(10px,calc(var(--u) * 11));
     }
     .hero.wide .specList{
-      margin-top:calc(var(--u) * 20);
+      margin-top:calc(var(--u) * 8);
       grid-template-columns:
         minmax(max-content,186fr)
         minmax(max-content,223fr)
@@ -660,126 +706,140 @@
         minmax(max-content,176fr);
     }
     .hero.wide .specItem{
-      padding:calc(var(--u) * 2) calc(var(--u) * 6) calc(var(--u) * 2) calc(var(--u) * 26);
-      column-gap:calc(var(--u) * 15);
+      padding:calc(var(--u) * 2) calc(var(--u) * 4) calc(var(--u) * 2) calc(var(--u) * 14);
+      column-gap:calc(var(--u) * 9);
     }
-    .hero.wide .specItem:nth-child(1){padding-left:calc(var(--u) * 6)}
-    .hero.wide .specIcon{width:max(15px,calc(var(--u) * 18))}
-    .hero.wide .specLabel{font-size:max(11px,calc(var(--u) * 12.9));letter-spacing:-.02em}
-    .hero.wide .specValue{font-size:max(11.5px,calc(var(--u) * 14.5));margin-top:calc(var(--u) * 7.5)}
+    .hero.wide .specItem:nth-child(1){padding-left:calc(var(--u) * 4)}
+    .hero.wide .specIcon{width:max(14px,calc(var(--u) * 15))}
+    .hero.wide .specLabel{font-size:max(9.5px,calc(var(--u) * 10));letter-spacing:.055em}
+    .hero.wide .specValue{font-size:max(11.5px,calc(var(--u) * 13));margin-top:0}
 
     /* কম উচ্চতার স্ক্রিন (যেমন আড়াআড়ি ফোন): ছোট প্যানেল */
     .hero.short .specPanel{
-      bottom:8px;
-      width:min(calc(100% - 20px),960px);
-      padding:6px 10px 7px;
-      border-radius:12px;
+      bottom:6px;
+      width:min(calc(100% - 16px),900px);
+      padding:5px 9px 6px;
+      border-radius:10px;
     }
-    .hero.short .panelHead{height:26px}
-    .hero.short .panelTitle{font-size:13px}
-    .hero.short .socialLinks{margin-top:5px;gap:4px}
-    .hero.short .socialLink{width:20px;height:20px}
-    .hero.short .socialLink svg{width:12px;height:12px}
-    .hero.short .specsButton{width:100px;height:24px;font-size:11px}
+    .hero.short .panelHead{height:22px}
+    .hero.short .panelTitle{font-size:12px}
+    .hero.short .socialLinks{gap:4px}
+    .hero.short .socialLink{width:16px;height:16px}
+    .hero.short .socialLink svg{width:10px;height:10px}
+    .hero.short .specsButton{height:20px;padding:0 9px;font-size:10px}
     .hero.short .specList{
-      margin-top:4px;
+      margin-top:3px;
       grid-template-columns:repeat(6,minmax(max-content,1fr));
     }
     .hero.short .specItem{
-      padding:1px 4px 1px 9px;
-      column-gap:6px;
+      padding:1px 3px 1px 7px;
+      column-gap:5px;
     }
-    .hero.short .specItem:nth-child(1){padding-left:11px}
-    .hero.short .specIcon{width:15px}
-    .hero.short .specLabel{font-size:11px;letter-spacing:-.02em}
-    .hero.short .specValue{font-size:11.5px;margin-top:1px}
+    .hero.short .specItem:nth-child(1){padding-left:8px}
+    .hero.short .specIcon{width:13px;padding:3px}
+    .hero.short .specText dl{display:block}
+    .hero.short .specLabel{font-size:9px;letter-spacing:.04em}
+    .hero.short .specValue{font-size:11.5px;margin-top:0}
     .hero.short.cols-3 .specList{
       grid-template-columns:repeat(3,minmax(max-content,1fr));
       row-gap:3px;
     }
     .hero.short.cols-3 .specItem:nth-child(4)::before{display:none}
-    .hero.short.cols-3 .specItem:nth-child(4){padding-left:11px}
+    .hero.short.cols-3 .specItem:nth-child(4){padding-left:8px}
 
     /* মোবাইল (লম্বা স্ক্রিন): প্যানেলে ২ কলাম */
     .hero.tall .specPanel{
-      bottom:max(10px,env(safe-area-inset-bottom,0px));
-      width:calc(100% - 20px);
-      max-width:780px;
-      padding:10px 12px 11px;
-      border-radius:14px;
+      bottom:max(8px,env(safe-area-inset-bottom,0px));
+      width:calc(100% - 16px);
+      max-width:760px;
+      padding:8px 10px 9px;
+      border-radius:13px;
     }
-    .hero.tall .panelHead{height:30px}
-    .hero.tall .panelTitle{font-size:15px}
-    .hero.tall .specsButton{width:108px;height:28px;font-size:11.5px}
+    .hero.tall .panelHead{height:24px}
+    .hero.tall .panelTitle{font-size:13px}
+    .hero.tall .socialLinks{gap:4px}
+    .hero.tall .socialLink{width:18px;height:18px}
+    .hero.tall .socialLink svg{width:11px;height:11px}
+    .hero.tall .specsButton{height:22px;padding:0 10px;font-size:10.5px}
     .hero.tall .specList{
-      margin-top:7px;
+      margin-top:5px;
       grid-template-columns:repeat(2,minmax(0,1fr));
-      row-gap:7px;
+      row-gap:4px;
     }
     .hero.tall .specItem{
-      padding:1px 2px 1px 12px;
-      column-gap:8px;
-    }
-    .hero.tall .specItem:nth-child(odd)::before{display:none}
-    .hero.tall .specItem:nth-child(odd){padding-left:14px}
-    .hero.tall .specIcon{width:16px}
-    .hero.tall .specLabel{font-size:11.5px}
-    .hero.tall .specValue{font-size:13px;margin-top:2px}
-
-    .hero.tall.narrow .specItem{
-      padding-left:8px;
+      padding:1px 2px 1px 8px;
       column-gap:6px;
     }
-    .hero.tall.narrow .specItem:nth-child(odd){padding-left:10px}
-    .hero.tall.narrow .specLabel{font-size:11px;letter-spacing:0}
-    .hero.tall.narrow .specValue{font-size:13px}
+    .hero.tall .specItem:nth-child(odd)::before{display:none}
+    .hero.tall .specItem:nth-child(odd){padding-left:10px}
+    .hero.tall .specIcon{width:14px;padding:4px}
+    .hero.tall .specLabel{font-size:9.5px;letter-spacing:.05em}
+    .hero.tall .specValue{font-size:12px;margin-top:0}
+
+    .hero.tall.narrow .specItem{
+      padding-left:6px;
+      column-gap:5px;
+    }
+    .hero.tall.narrow .specItem:nth-child(odd){padding-left:8px}
+    .hero.tall.narrow .specIcon{width:13px;padding:3px}
+    .hero.tall.narrow .specLabel{font-size:9px;letter-spacing:.03em}
+    .hero.tall.narrow .specValue{font-size:11.5px}
 
     .hero.tall.roomy .specPanel{
-      padding:16px 15px 18px;
-      border-radius:17px;
+      padding:11px 12px 12px;
+      border-radius:15px;
     }
-    .hero.tall.roomy .panelTitle{font-size:17px}
-    .hero.tall.roomy .specsButton{width:116px;height:32px;font-size:12px}
-    .hero.tall.roomy .specList{margin-top:14px;row-gap:16px}
-    .hero.tall.roomy .specLabel{font-size:12.5px}
-    .hero.tall.roomy .specValue{font-size:14.5px;margin-top:3px}
-    .hero.tall.roomy.narrow .specLabel{font-size:11px}
+    .hero.tall.roomy .panelTitle{font-size:15px}
+    .hero.tall.roomy .specsButton{height:25px;padding:0 11px;font-size:11px}
+    .hero.tall.roomy .specList{margin-top:7px;row-gap:7px}
+    .hero.tall.roomy .specLabel{font-size:10px}
+    .hero.tall.roomy .specValue{font-size:12.5px;margin-top:0}
+    .hero.tall.roomy.narrow .specLabel{font-size:9px}
 
     .hero.tall.cols-3 .specList{
       grid-template-columns:repeat(3,minmax(0,1fr));
-      row-gap:12px;
+      row-gap:7px;
     }
     .hero.tall.cols-3 .specItem:nth-child(odd)::before{display:block}
     .hero.tall.cols-3 .specItem:nth-child(3n+1)::before{display:none}
-    .hero.tall.cols-3 .specItem:nth-child(3n+1){padding-left:14px}
+    .hero.tall.cols-3 .specItem:nth-child(3n+1){padding-left:10px}
 
-    /* ট্যাবলেট (লম্বা ও বড় স্ক্রিন): বড় প্যানেল, ৩ কলাম */
+    /* ট্যাবলেট (লম্বা ও বড় স্ক্রিন): কমপ্যাক্ট ৩ কলাম */
     .hero.tall.tablet .specPanel{
-      bottom:24px;
-      width:calc(100% - 40px);
-      max-width:960px;
-      padding:24px 26px 28px;
-      border-radius:22px;
+      bottom:18px;
+      width:calc(100% - 32px);
+      max-width:860px;
+      padding:14px 16px 16px;
+      border-radius:16px;
     }
-    .hero.tall.tablet .panelHead{height:42px}
-    .hero.tall.tablet .panelTitle{font-size:23px}
-    .hero.tall.tablet .socialLinks{margin-top:15px;gap:8px}
-    .hero.tall.tablet .socialLink{width:30px;height:30px}
-    .hero.tall.tablet .socialLink svg{width:18px;height:18px}
-    .hero.tall.tablet .specsButton{width:146px;height:42px;font-size:14.5px}
+    .hero.tall.tablet .panelHead{height:30px}
+    .hero.tall.tablet .panelTitle{font-size:17px}
+    .hero.tall.tablet .socialLinks{gap:6px}
+    .hero.tall.tablet .socialLink{width:22px;height:22px}
+    .hero.tall.tablet .socialLink svg{width:13px;height:13px}
+    .hero.tall.tablet .specsButton{height:26px;padding:0 12px;font-size:11.5px}
     .hero.tall.tablet .specList{
-      margin-top:24px;
+      margin-top:10px;
       grid-template-columns:repeat(3,minmax(0,1fr));
-      row-gap:28px;
+      row-gap:12px;
     }
     .hero.tall.tablet .specItem{
-      padding-left:20px;
-      column-gap:12px;
+      padding-left:12px;
+      column-gap:9px;
     }
-    .hero.tall.tablet .specItem:nth-child(3n+1){padding-left:22px}
-    .hero.tall.tablet .specIcon{width:22px}
-    .hero.tall.tablet .specLabel{font-size:15px}
-    .hero.tall.tablet .specValue{font-size:18px;margin-top:5px}
+    .hero.tall.tablet .specItem:nth-child(3n+1){padding-left:14px}
+    .hero.tall.tablet .specIcon{width:16px}
+    .hero.tall.tablet .specLabel{font-size:10.5px}
+    .hero.tall.tablet .specValue{font-size:13px;margin-top:0}
+
+    /* অ্যানিমেশন কমাতে চাইলে স্পেক প্যানেলের নড়াচড়া বন্ধ */
+    @media (prefers-reduced-motion: reduce){
+      .specPanel.swap::after,
+      .specPanel.swap .panelTitle,
+      .specPanel.swap .specItem,
+      .specPanel.swap .specIcon{animation:none!important}
+      .specItem,.specIcon,.specsButton,.socialLink{transition:none!important}
+    }
 
     /* ===== Empty state: সাইটে যখন কোনো স্লাইড নেই ===== */
     .js .hero.pending .emptyState{opacity:0}

@@ -1007,7 +1007,10 @@
         return '<li class="specItem"><svg class="specIcon" viewBox="' + ic[0] + '" aria-hidden="true">' + ic[1] + '</svg><div class="specText"><dl><dt class="specLabel">' + esc(r[1]) + '</dt><dd class="specValue">' + esc(r[2]) + '</dd></dl></div></li>';
       }).join('');
       const ac = colorForAmount(hexToRgb(SLIDES[idx].color), 0.12);
-      document.documentElement.style.setProperty('--accent', 'rgb(' + ac.join(',') + ')');
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--accent', 'rgb(' + ac.join(',') + ')');
+      rootStyle.setProperty('--accent-soft', 'rgb(' + colorForAmount(ac, 0.86).join(',') + ')');
+      rootStyle.setProperty('--accent-ink', 'rgb(' + colorForAmount(ac, -0.42).join(',') + ')');
       if (!first) { specPanel.classList.remove('swap'); void specPanel.offsetWidth; specPanel.classList.add('swap'); }
       if (!specModal.hidden) fillSheet(idx);
     }
