@@ -7,35 +7,21 @@
     const SUPABASE_URL = HM.SUPABASE_URL || '';
     const SUPABASE_ANON_KEY = HM.SUPABASE_ANON_KEY || '';
     const SLIDES_BUCKET = 'bike-slides';
-    const BUILTIN = 6;
+    // Every slide now comes from the database (riders' uploads) — the site starts empty.
+    const BUILTIN = 0;
     const USER_COLORS = ['#7a3b1d', '#1f6f5c', '#6b2d8c', '#8a2f3d', '#205a8a', '#4d5a16', '#8a5a12', '#2f4f6f'];
+    // Empty-state backdrop colour (used until the first rider uploads a bike)
+    const EMPTY_RGB = [30, 20, 27];
 
-    // মূল ছবি: একটি বড় ছবিতে ৪টি বাইক (Magenta, Sapphire, Copper, Violet)। WEBP না খুললে PNG ব্যবহার হয়
-    const WEBP_URL = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png&w=3840&q=85';
-    const PNG_URL = 'https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261122_131809_0c1477f1-f13a-4b07-84e4-6ad1f33c15c5.png';
-
-    // নিজের বাইকের ছবির ফাইল (index.html এর পাশের ফোল্ডারে রাখতে হবে)। নাম বদলালে এখানে বদলাও
-    const CUSTOM_BIKE_URL = 'images/tas.png';
-    const CUSTOM_OMOR_URL = 'images/omor.png';
-    const CUSTOM_JIHAD_URL = 'images/jihad.png';
-    // মোট স্লাইড সংখ্যা। নতুন বাইক যোগ করলে এটা বাড়াতে হবে
-    let COUNT = 6;
-    // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় দেখাবে (index অনুযায়ী)। বাড়ালে বড় হবে
-    const TEX_SCALE = [1, 1.5, 1.5, 1.5, 1.5, 1.5];
+    // মোট স্লাইড সংখ্যা। শুরুতে ০ — ডাটাবেস থেকে রাইডারদের স্লাইড যোগ হয়
+    let COUNT = 0;
+    // মোবাইলে প্রতিটি স্লাইডের বাইক কত গুণ বড় দেখাবে। প্রতিটি আপলোডে একটি মান যোগ হয়
+    const TEX_SCALE = [];
     // মোবাইলে বাইকের জন্য কতটা উচ্চতা বরাদ্দ হবে (TEX_SCALE এর সাথে মিলিয়ে রাখো)
     const TALL_BIKE_SCALE = 1.5;
-    const CUSTOM_HIMAL_URL = 'images/himal.png';
-    const CUSTOM_MEAD_URL = 'images/mead.png';
 
-    // প্রতিটি স্লাইডের নাম ও ব্যাকগ্রাউন্ড রং। bounds/marks শুধু প্রথম ৪টি বাইকের মূল ছবি কাটার জন্য
-    const SLIDES = [
-      { name: 'Magenta satin', color: '#782956', bounds: [92, 122, 1749, 992], marks: [{ x0: 1041, y0: 265.5, x1: 1120, y1: 294.5, half: 7.5 }, { x0: 1053, y0: 255, x1: 1109, y1: 275.5, half: 3.6 }] },
-      { name: 'Deep sapphire', color: '#033878', bounds: [1972, 121, 3636, 996], marks: [{ x0: 2921, y0: 266, x1: 3002, y1: 294.5, half: 7.5 }, { x0: 2940, y0: 257.5, x1: 2984, y1: 275, half: 3.6 }] },
-      { name: 'Cocoa copper', color: '#593429', bounds: [91, 1113, 1748, 1992], marks: [{ x0: 1035, y0: 1258.5, x1: 1118, y1: 1288.5, half: 7.5 }, { x0: 1058, y0: 1249.5, x1: 1114, y1: 1271.5, half: 3.6 }] },
-      { name: 'Violet pearl', color: '#5b44a7', bounds: [1970, 1111, 3636, 1991], marks: [{ x0: 2921, y0: 1260.5, x1: 3002, y1: 1289, half: 7.5 }, { x0: 2939, y0: 1252, x1: 2995, y1: 1272.5, half: 3.6 }] },
-      { name: 'Jihad', color: '#3b4a5a', bounds: [0, 0, 1, 1], marks: [] },
-      { name: 'Omor', color: '#1f4d5c', bounds: [0, 0, 1, 1], marks: [] }
-    ];
+    // প্রতিটি স্লাইডের নাম ও ব্যাকগ্রাউন্ড রং — ডাটাবেস থেকে লোড হয় (applySlideRecord)
+    const SLIDES = [];
 
     // "RIDE OUT" লেখার প্রতিটি অক্ষরের বাঁ-ডান পজিশন (ডিজাইন অনুযায়ী মাপা)
     const WORD_LETTERS = [
@@ -49,15 +35,8 @@
     const SIDE_SCALE = 740 / 1240;
     const SIDE_BLUR = 4.5;
 
-    // সার্চ কীওয়ার্ড: কোন শব্দ লিখলে কোন স্লাইডে যাবে (index = স্লাইড নম্বর)
-    const SEARCH_KEYS = [
-      ['magenta', 'satin', 'ride', 'pink'],
-      ['taswaf', 'sapphire', 'deep', 'blue'],
-      ['mead', 'cocoa', 'copper', 'brown'],
-      ['himal', 'violet', 'pearl', 'purple'],
-      ['jihad', 'silver', 'grey', 'gray'],
-      ['omor', 'black', 'teal', 'navy']
-    ];
+    // সার্চ কীওয়ার্ড: কোন শব্দ লিখলে কোন স্লাইডে যাবে (index = স্লাইড নম্বর)। ডাটাবেস থেকে যোগ হয়
+    const SEARCH_KEYS = [];
 
     // HTML এলিমেন্টগুলো ধরে রাখা
     const hero = document.getElementById('hero');
@@ -112,21 +91,11 @@
 
     // প্রতিটি স্লাইডের বড় লেখার SVG কোড রাখার ভেরিয়েবল
     let rideOutHtml = '';
-    let taswafHtml = '';
-    let meadHtml = '';
-    let himalHtml = '';
-    let jihadHtml = '';
-    let omorHtml = '';
 
     // ফন্ট লোড হওয়ার আগে সাধারণ লেখা দেখানো (fallback)
     function setWordFallback() {
       rideOutHtml = '<g id="wordRideOut"><text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text></g>';
-      taswafHtml = '<g id="wordTaswaf" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text></g>';
-      meadHtml = '<g id="wordMead" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text></g>';
-      himalHtml = '<g id="wordHimal" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text></g>';
-      jihadHtml = '<g id="wordJihad" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Jihad</text></g>';
-      omorHtml = '<g id="wordOmor" style="opacity:0;"><text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Omor</text></g>';
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
+      wordSvg.innerHTML = rideOutHtml;
       rebuildWords();
     }
 
@@ -169,27 +138,7 @@
 
       rideOutHtml = '<g id="wordRideOut">' + (html || '<text x="0" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff">RIDE OUT</text>') + '</g>';
 
-      taswafHtml = '<g id="wordTaswaf" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Taswaf</text>' +
-        '</g>';
-
-      meadHtml = '<g id="wordMead" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Mead</text>' +
-        '</g>';
-
-      himalHtml = '<g id="wordHimal" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Himal</text>' +
-        '</g>';
-
-      jihadHtml = '<g id="wordJihad" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Jihad</text>' +
-        '</g>';
-
-      omorHtml = '<g id="wordOmor" style="opacity:0;">' +
-        '<text x="678.5" y="198.5" font-size="283" font-family="Albert Sans, Arial, sans-serif" font-weight="450" fill="#fff" text-anchor="middle">Omor</text>' +
-        '</g>';
-
-      wordSvg.innerHTML = rideOutHtml + taswafHtml + meadHtml + himalHtml + jihadHtml + omorHtml;
+      wordSvg.innerHTML = rideOutHtml;
       rebuildWords();
     }
 
@@ -231,6 +180,24 @@
 
       const u = tier === 'wide' ? Math.min(W / 1440, H / 810) : 1;
       hero.style.setProperty('--u', u + 'px');
+
+      // কোনো স্লাইড না থাকলে (সাইট একদম ফ্রেশ): শুধু RIDE OUT লেখাটা উপরে বসাও
+      if (!COUNT) {
+        const wordK = Math.min(1, (W * 0.62) / 1357);
+        const ew = 1357 * wordK, eh = 198.5 * wordK;
+        const wt = H * (tier === 'short' ? 0.10 : 0.20);
+        wordEl.style.left = ((W - ew) / 2) + 'px';
+        wordEl.style.top = wt + 'px';
+        wordEl.style.width = ew + 'px';
+        wordEl.style.height = eh + 'px';
+        dots.style.height = '0px';
+        const ecw = Math.max(1, Math.round(W * dpr)); const ech = Math.max(1, Math.round(H * dpr));
+        if (bikeCanvas.width !== ecw) bikeCanvas.width = ecw;
+        if (bikeCanvas.height !== ech) bikeCanvas.height = ech;
+        layoutData = { W, H, wordTop: wt, ground: H * 0.72, bikeCenterX: W / 2, bikeCenterY: H * 0.58, bikeWidth: 0, step: 1, arrowD: 36, tall: tier === 'tall' };
+        drawBackground();
+        return;
+      }
 
       const heroRect = hero.getBoundingClientRect();
       const panelTop = specPanel.getBoundingClientRect().top - heroRect.top;
@@ -302,6 +269,7 @@
     }
 
     function currentColor(p) {
+      if (!COUNT || !SLIDES.length) return EMPTY_RGB;
       const i0 = Math.floor(p); const f = p - i0;
       const c0 = hexToRgb(SLIDES[mod(i0, COUNT)].color); const c1 = hexToRgb(SLIDES[mod(i0 + 1, COUNT)].color);
       return [Math.round(c0[0] + (c1[0] - c0[0]) * f), Math.round(c0[1] + (c1[1] - c0[1]) * f), Math.round(c0[2] + (c1[2] - c0[2]) * f)];
@@ -315,6 +283,11 @@
     // পেজের ব্যাকগ্রাউন্ড গ্র্যাডিয়েন্ট আঁকা: বর্তমান স্লাইডের রং অনুযায়ী উপরে গাঢ়, নিচে হালকা
     function drawBackground() {
       if (!layoutData) return;
+      // empty state: সবসময় গাঢ় ব্যাকগ্রাউন্ড (সাদা লেখা যেন পড়া যায়)
+      if (!COUNT) {
+        hero.style.background = 'linear-gradient(to bottom,#140e14 0%,#1c1219 55%,#261a23 100%)';
+        return;
+      }
       const rows = [0, 70, 120, 200, 248, 300, 380, 450, 530, 610, 700, 810];
       const amounts = [-0.34, -0.26, -0.20, -0.08, 0, 0.08, 0.21, 0.36, 0.53, 0.66, 0.755, 0.82];
       const anchors = [[0, 0], [159, layoutData.wordTop], [628, layoutData.ground], [810, H]];
@@ -352,7 +325,10 @@
     }
 
     // স্ক্রিন রিডারকে স্লাইডের নাম জানানো
-    function announce(to) { live.textContent = SLIDES[mod(Math.round(to), COUNT)].name; }
+    function announce(to) {
+      if (!COUNT) { live.textContent = ''; return; }
+      live.textContent = SLIDES[mod(Math.round(to), COUNT)].name;
+    }
 
     // নতুন স্লাইডে যাওয়ার অ্যানিমেশন শুরু
     function startMove(to, opts) {
@@ -374,7 +350,7 @@
 
     // তীর বাটন চাপলে একটি স্লাইড আগে/পরে যাওয়া
     function go(dir, manual) {
-      if (dragState.active) return;
+      if (COUNT < 2 || dragState.active) return;
       if (move) { queuedDir = dir; return; }
       startMove(Math.round(pos) + dir, { manual: !!manual });
     }
@@ -391,7 +367,7 @@
 
     // সার্চে পাওয়া স্লাইডে সবচেয়ে ছোট পথে যাওয়া
     function goToIndex(target) {
-      if (dragState.active) return;
+      if (!COUNT || dragState.active) return;
       queuedDir = 0;
       const base = move ? move.to : Math.round(pos);
       const delta = mod(target - base + Math.floor(COUNT / 2), COUNT) - Math.floor(COUNT / 2);
@@ -401,6 +377,7 @@
 
     // সার্চ চালানো; না মিললে Enter দিলে বক্স কাঁপে
     function runSearch(isEnter) {
+      if (!COUNT) return;
       const q = searchInput.value;
       const idx = findSlide(q);
       if (idx >= 0) {
@@ -416,7 +393,7 @@
     // অটোপ্লে: কিছুক্ষণ পর নিজে নিজে পরের স্লাইডে যাওয়া (সার্চ করা বা পপআপ খোলা থাকলে থামে)
     function scheduleAutoplay(delay) {
       clearTimeout(autoplayTimer);
-      if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || pausedModal || document.hidden) return;
+      if (COUNT < 2 || reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || pausedModal || document.hidden) return;
       autoplayTimer = setTimeout(() => {
         if (reduced || !renderer || glContextLost || !settled || move || pausedPointer || pausedFocus || pausedModal || document.hidden) return;
         startMove(Math.round(pos) + 1, { manual: false });
@@ -425,7 +402,7 @@
 
     // পেজ প্রথম দেখানোর পর অটোপ্লে শুরু
     function startFirstAutoplay() {
-      if (firstAutoplayScheduled || reduced || !renderer || glContextLost || !revealed) return;
+      if (COUNT < 2 || firstAutoplayScheduled || reduced || !renderer || glContextLost || !revealed) return;
       firstAutoplayScheduled = true;
       setTimeout(() => scheduleAutoplay(2000), 1000);
     }
@@ -437,6 +414,9 @@
         pos = move.from + (move.to - move.from) * ease(x);
         if (x >= 1) { pos = move.to; move = null; onSettled(); }
       }
+
+      // কোনো স্লাইড না থাকলে ক্যানভাস/লেখা আঁকার কিছু নেই — শুধু লুপ চালু রাখো
+      if (!COUNT) { requestAnimationFrame(tick); return; }
 
       // বড় লেখা বদলানো: যে স্লাইড কাছে আসে তার লেখা ফুটে ওঠে, বাকিগুলো মিলিয়ে যায়
       if (wordEls.length === COUNT) {
@@ -457,6 +437,7 @@
 
     // সোয়াইপ/ড্র্যাগ: আঙুল রাখা, সরানো ও ছাড়ার তিনটি ধাপ। ছাড়ার সময় গতি দেখে স্লাইড ঠিক হয়
     function onPointerDown(e) {
+      if (COUNT < 2) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
       if (dragState.id !== null) return;
       if (move) { dragState.interruptedTo = move.to; move = null; settled = false; }
@@ -810,16 +791,12 @@
       } catch (err) { return create2DRenderer(canvases); }
     }
 
-    // ছবি লোড করা; নিজের ছবি না পেলে সমস্যা না করে বাদ দেয়
-    function loadImage(url, custom) {
+    // ছবি লোড করা
+    function loadImage(url) {
       return new Promise((resolve, reject) => {
         const img = new Image(); img.crossOrigin = 'anonymous';
-        let triedPng = false; let isCustom = (custom || url === CUSTOM_BIKE_URL || url === CUSTOM_MEAD_URL || url === CUSTOM_HIMAL_URL || url === CUSTOM_JIHAD_URL || url === CUSTOM_OMOR_URL);
         img.onload = () => resolve(img);
-        img.onerror = () => {
-          if (!isCustom && !triedPng) { triedPng = true; img.src = PNG_URL; }
-          else reject(new Error('image failed: ' + url));
-        };
+        img.onerror = () => reject(new Error('image failed: ' + url));
         img.src = url;
       });
     }
@@ -831,7 +808,7 @@
     function reveal() {
       if (revealed) return; revealed = true; hero.classList.remove('pending');
       if (!reduced) {
-        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [document.querySelector('.acctBtn'), 120], [prevBtn, 150], [nextBtn, 150], [storyBtn, 150], [specPanel, 150]];
+        const items = [[wordEl, 0], [bikeCanvas, 60], [document.querySelector('.nav'), 120], [document.querySelector('.searchBox'), 120], [document.querySelector('.acctBtn'), 120], [prevBtn, 150], [nextBtn, 150], [storyBtn, 150], [specPanel, 150], [document.getElementById('emptyState'), 120]];
         for (const [el, delay] of items) {
           if (!el) continue;
           el.animate([{ opacity: 0, translate: '0 16px' }, { opacity: 1, translate: '0 0' }], { duration: 850, delay, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' });
@@ -848,7 +825,7 @@
     }
 
     // স্টোরি শেয়ার: স্টোরির ছবিতে বসানো লেখা ও স্পেক (এখানে বদলালে স্টোরিতেও বদলাবে)
-    const STORY_WORDS = ['RIDE OUT', 'Taswaf', 'Mead', 'Himal', 'Jihad', 'Omor'];
+    const STORY_WORDS = [];
     let storyBlob = null, storyUrl = '', storyName = 'halvenmotos.png', storyIdx = 0;
 
     // গোল কোণা বক্স আঁকার হেল্পার
@@ -887,7 +864,8 @@
         ctx.fillText('HalvenMotos®', 540, 330);
 
         // বড় লেখা ও বাইক বসানো: দুটো একসাথে মাঝামাঝি জায়গায় আনা হয়
-        const tex = textures[idx];
+        const tex = textures && textures[idx];
+        if (!tex) { resolve(null); return; }
         const cw = tex.contentW || 1780, ch = tex.contentH || 940;
         const sc = Math.min(1000 / cw, 780 / ch);
         const word = STORY_WORDS[idx];
@@ -929,7 +907,7 @@
 
     // Add Story চাপলে: অটোপ্লে থামিয়ে স্টোরি ছবি বানানো ও প্রিভিউ দেখানো
     async function openStory() {
-      if (!textures || !textures[mod(Math.round(pos), COUNT)] || !storyModal.hidden) return;
+      if (!COUNT || !textures || !textures[mod(Math.round(pos), COUNT)] || !storyModal.hidden) return;
       storyIdx = mod(Math.round(pos), COUNT);
       pausedModal = true; clearTimeout(autoplayTimer);
       storyBlob = null; storyPreview.removeAttribute('src');
@@ -972,48 +950,8 @@
       });
     }
 
-    // বাইকের তথ্য (অনলাইন থেকে সংগৃহীত, আনুমানিক)। index = স্লাইড নম্বর। নতুন/ভুল তথ্য এখানেই বদলাও
-    // model = প্যানেলের শিরোনাম, tag = ছোট বর্ণনা, specs = প্যানেলের ৬টি আইটেম [আইকন, লেবেল, মান]
-    // story = স্টোরি ছবিতে যে ৩টি specs আইটেম দেখাবে (specs এর index), more = পূর্ণ স্পেক শিটের সারি, note = নিচের টীকা
-    const R15_V3 = {
-      model: 'Yamaha R15 V3', tag: 'Full-faired sports · 155 cc',
-      specs: [['engine', 'Engine', '155 cc'], ['bolt', 'Power', '19 PS'], ['fan', 'Torque', '14.7 Nm'], ['gauge', 'Top Speed', '~140 km/h'], ['drop', 'Fuel Tank', '11 L'], ['weight', 'Weight', '142 kg']],
-      story: [3, 1, 0],
-      more: [['Engine', 'Liquid-cooled, 4-stroke, SOHC, 4-valve'], ['Displacement', '155 cc'], ['Max power', '~19 PS @ 10,000 rpm'], ['Max torque', '14.7 Nm @ 8,500 rpm'], ['Fuel system', 'Fuel injection'], ['Gearbox', '6-speed, assist & slipper clutch'], ['Top speed', '~140 km/h (approx.)'], ['Mileage', '~40–45 km/l (approx.)'], ['Fuel tank', '11 L'], ['Kerb weight', '137–142 kg'], ['Brakes', 'Disc front & rear, dual-channel ABS (Indian version)'], ['Seat height', '815 mm'], ['Wheelbase', '1,325 mm'], ['Ground clearance', '155–170 mm']],
-      note: 'Figures are approximate and vary by variant and market. Sources: Yamaha Motor, BikeBD, MotorcycleValley, DeshiBiker.'
-    };
-    const BIKES = [
-      {
-        model: 'HalvenMotos Ride Out', tag: 'Concept superbike',
-        specs: [['pin', 'Range (per tank)', '310 km'], ['gauge', 'Top Speed', '299 km/h'], ['bolt', 'Acceleration', '2.9 seconds'], ['fan', 'Cooling', 'Liquid'], ['engine', 'Engine Layout', '1200 cc V4'], ['seat', 'Seat Capacity', '2 seats']],
-        story: [1, 2, 4],
-        more: [['Range (per tank)', '310 km'], ['Top speed', '299 km/h'], ['Acceleration', '2.9 seconds'], ['Cooling', 'Liquid'], ['Engine layout', '1200 cc V4'], ['Seat capacity', '2 seats']],
-        note: 'HalvenMotos concept bike. Figures are indicative.'
-      },
-      {
-        model: 'Taswaf’s bike', tag: 'Details coming soon',
-        specs: [['engine', 'Engine', '—'], ['bolt', 'Power', '—'], ['fan', 'Torque', '—'], ['gauge', 'Top Speed', '—'], ['drop', 'Fuel Tank', '—'], ['weight', 'Weight', '—']],
-        story: [],
-        more: [],
-        note: 'The model details for this bike have not been added yet.'
-      },
-      R15_V3,
-      {
-        model: 'Yamaha R15 V4', tag: 'Full-faired sports · 155 cc',
-        specs: [['engine', 'Engine', '155 cc'], ['bolt', 'Power', '18.4 PS'], ['fan', 'Torque', '14.2 Nm'], ['gauge', 'Top Speed', '~140 km/h'], ['drop', 'Fuel Tank', '11 L'], ['weight', 'Weight', '142 kg']],
-        story: [3, 1, 0],
-        more: [['Engine', 'Liquid-cooled, 4-stroke, SOHC, 4-valve, VVA'], ['Displacement', '155 cc'], ['Max power', '18.4 PS @ 10,000 rpm'], ['Max torque', '14.2 Nm @ 7,500 rpm'], ['Fuel system', 'Fuel injection'], ['Gearbox', '6-speed, assist & slipper clutch'], ['Top speed', '~140–145 km/h (approx.)'], ['Mileage', '~40–45 km/l (approx.)'], ['Fuel tank', '11 L'], ['Kerb weight', '142 kg (with oil & full tank)'], ['Suspension', 'USD front fork, linked-type monoshock'], ['Brakes', '282 mm front disc, dual-channel ABS'], ['Seat height', '815 mm'], ['Wheelbase', '1,325 mm'], ['Ground clearance', '170 mm']],
-        note: 'Figures are approximate and vary by market. Sources: Yamaha Motor, BikeBD, MotorcycleValley, DeshiBiker, Autocar India.'
-      },
-      R15_V3,
-      {
-        model: 'Bajaj Pulsar NS160', tag: 'Naked sports · 160 cc',
-        specs: [['engine', 'Engine', '160 cc'], ['bolt', 'Power', '~16 PS'], ['fan', 'Torque', '14.6 Nm'], ['gauge', 'Top Speed', '~120 km/h'], ['drop', 'Fuel Tank', '12 L'], ['weight', 'Weight', '~148 kg']],
-        story: [3, 1, 0],
-        more: [['Engine', 'Oil-cooled, 4-stroke, single cylinder'], ['Displacement', '160.3 cc'], ['Max power', '~15.5–17 PS @ 8,500–9,000 rpm'], ['Max torque', '14.6 Nm @ 6,500–7,250 rpm'], ['Gearbox', '5-speed'], ['Top speed', '~120 km/h (approx.)'], ['Mileage', '~40–42 km/l (approx.)'], ['Fuel tank', '12 L'], ['Kerb weight', '148–152 kg'], ['Brakes', 'Disc brakes, ABS on Fi ABS variant'], ['Seat height', '805 mm'], ['Wheelbase', '~1,370 mm'], ['Ground clearance', '~167 mm']],
-        note: 'Figures are approximate and vary by version (DTSi / Fi ABS). Sources: BikeBD, MotorcycleBD, MotorcycleValley, Autocar India.'
-      }
-    ];
+    // বাইকের তথ্য: প্রতিটি স্লাইডের জন্য ডাটাবেস থেকে তৈরি হয় (userBike), তাই শুরুতে খালি
+    const BIKES = [];
 
     // স্পেক আইটেমের আইকন: [viewBox, SVG পাথ]
     const ICONS = {
@@ -1060,7 +998,7 @@
 
     // প্যানেলে এই স্লাইডের বাইকের নাম ও ৬টি স্পেক বসানো; accent রং স্লাইডের রং থেকে নেওয়া
     function renderSpecs(idx) {
-      const b = BIKES[idx]; if (!b) return;
+      const b = BIKES[idx]; if (!b || !SLIDES[idx]) return;
       const first = shownSpec === -1; shownSpec = idx;
       specTitle.textContent = b.model;
       renderSocial(idx);
@@ -1076,6 +1014,7 @@
 
     // প্রতি ফ্রেমে চলে: স্লাইড বদলালে (মাঝপথ পেরোলে) প্যানেল আপডেট
     function renderSpecIfChanged() {
+      if (!COUNT) return;
       const i = mod(Math.round(pos), COUNT);
       if (i !== shownSpec) renderSpecs(i);
     }
@@ -1118,7 +1057,7 @@
     const pendingSlides = [];
     const loadingTex = new Set();
     const SVG_NS = 'http://www.w3.org/2000/svg';
-    const BUILTIN_WORD_IDS = ['wordRideOut', 'wordTaswaf', 'wordMead', 'wordHimal', 'wordJihad', 'wordOmor'];
+    const BUILTIN_WORD_IDS = [];
     let wordEls = [];
     let frameN = 0;
 
@@ -1220,7 +1159,10 @@
       SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, socials });
       COUNT = SLIDES.length;
       TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec, profile)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
+      if (textures && !textures[i]) textures[i] = null;
       addWordGroup(i, name);
+      updateEmptyState();
+      if (COUNT === 1) { shownSpec = -1; pos = 0; renderSpecs(0); requestLayout(); }
       return i;
     }
 
@@ -1267,7 +1209,18 @@
     function loadUserTexture(i) {
       const url = SLIDES[i].url; loadingTex.add(i);
       loadImage(url, true)
-        .then(img => { if (SLIDES[i] && SLIDES[i].url === url) textures[i] = processCustomBike(img, true); })
+        .then(img => {
+          if (!SLIDES[i] || SLIDES[i].url !== url) return;
+          textures[i] = processCustomBike(img, true);
+          if (!renderer && textures[i]) {
+            try {
+              renderer = createRenderer(textures);
+              renderSpecs(mod(Math.round(pos), COUNT));
+              requestLayout();
+              startFirstAutoplay();
+            } catch (err) { console.error('Renderer failed', err); }
+          }
+        })
         .catch(() => { if (SLIDES[i]) SLIDES[i].retryAt = performance.now() + 10000; })
         .then(() => loadingTex.delete(i));
     }
@@ -1293,10 +1246,31 @@
         .catch(() => {});
     }
 
+    // স্লাইড আছে কি নেই তার ভিত্তিতে UI দেখানো/লুকানো (empty state ↔ ক্যারোসেল)
+    function updateEmptyState() {
+      const empty = COUNT === 0;
+      hero.classList.toggle('is-empty', empty);
+      hero.classList.toggle('has-slides', !empty);
+      const emptyEl = document.getElementById('emptyState');
+      if (emptyEl) emptyEl.hidden = !empty;
+      if (searchInput) {
+        searchInput.disabled = empty;
+        if (empty) searchInput.value = '';
+      }
+      if (empty) {
+        shownSpec = -1;
+        if (!specModal.hidden) { specModal.hidden = true; pausedModal = false; }
+        clearTimeout(autoplayTimer);
+        pos = 0;
+      }
+    }
+
     // পেজ চালু: সব ইভেন্ট (ক্লিক, সোয়াইপ, সার্চ, রিসাইজ) সংযুক্ত করে ছবি ও ফন্ট লোড শুরু করে
     function init(session) {
-      renderSpecs(0);
-      setWordFallback(); requestLayout();
+      textures = [];
+      setWordFallback();
+      updateEmptyState();
+      requestLayout();
       prevBtn.addEventListener('click', () => go(-1, true)); nextBtn.addEventListener('click', () => go(1, true));
       dragSurface.addEventListener('pointerdown', onPointerDown); window.addEventListener('pointermove', onPointerMove, { passive: false });
       window.addEventListener('pointerup', onPointerUp); window.addEventListener('pointercancel', onPointerCancel); dragSurface.addEventListener('lostpointercapture', onLostPointerCapture);
@@ -1333,29 +1307,9 @@
 
       loadFont();
 
-      // সব ছবি একসাথে লোড করে টেক্সচার বানানো। কোনো নিজের ছবি না পেলে সেই স্লাইডে প্রথম বাইক দেখায়
-      Promise.all([
-        loadImage(WEBP_URL),
-        loadImage(CUSTOM_BIKE_URL).catch(() => null),
-        loadImage(CUSTOM_MEAD_URL).catch(() => null),
-        loadImage(CUSTOM_HIMAL_URL).catch(() => null),
-        loadImage(CUSTOM_JIHAD_URL).catch(() => null),
-        loadImage(CUSTOM_OMOR_URL).catch(() => null)
-      ])
-      .then(([sheet, customImg, meadImg, himalImg, jihadImg, omorImg]) => {
-        try {
-          textures = buildTextures(sheet);
-          if (customImg) textures[1] = processCustomBike(customImg);
-          if (meadImg) textures[2] = processCustomBike(meadImg);
-          if (himalImg) textures[3] = processCustomBike(himalImg);
-          textures[4] = jihadImg ? processCustomBike(jihadImg, true) : textures[0];
-          textures[5] = omorImg ? processCustomBike(omorImg, true) : textures[0];
-          renderer = createRenderer(textures);
-        } catch (err) { console.error("Texture processing failed", err); renderer = null; }
-        loadCommunity();
-        imageReady = true; checkReady(); if (revealed) startFirstAutoplay();
-      })
-      .catch((err) => { console.error("Image load failed", err); imageReady = true; checkReady(); });
+      // ডাটাবেস থেকে সবার আপলোড করা স্লাইড আনা। কোনো স্লাইড না থাকলে empty state দেখানো হয়
+      imageReady = true;
+      loadCommunity().then(() => { updateEmptyState(); checkReady(); if (revealed) startFirstAutoplay(); });
 
       // অ্যানিমেশন লুপ চালু। ৬ সেকেন্ডের মধ্যে কিছু লোড না হলেও পেজ দেখানো হবে
       requestAnimationFrame(tick); setTimeout(reveal, 6000);

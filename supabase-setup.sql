@@ -45,6 +45,20 @@ alter table public.slides add column if not exists updated_at timestamptz defaul
 alter table public.profiles enable row level security;
 alter table public.slides enable row level security;
 
+-- পুরোনো/অবাঞ্ছিত policy থাকলে সব মুছে ফেলা — শুধু নিচের policy গুলোই থাকবে।
+-- (নাহলে আগের কোনো permissive policy anon কে data পড়তে/লিখতে দিতে পারে।)
+do $$
+declare p record;
+begin
+  for p in
+    select policyname, tablename
+    from pg_policies
+    where schemaname = 'public' and tablename in ('profiles', 'slides')
+  loop
+    execute format('drop policy if exists %I on public.%I', p.policyname, p.tablename);
+  end loop;
+end $$;
+
 drop policy if exists "profiles read"   on public.profiles;
 drop policy if exists "profiles insert" on public.profiles;
 drop policy if exists "profiles update" on public.profiles;
@@ -79,3 +93,14 @@ create policy "bike-slides update" on storage.objects for update to authenticate
   using (bucket_id = 'bike-slides' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "bike-slides delete" on storage.objects for delete to authenticated
   using (bucket_id = 'bike-slides' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 4) Verification — RLS অবশ্যই ON থাকতে হবে (দুটোই true) ----------------
+-- লগইন ছাড়া কেউ যেন slides/profiles পড়তে/লিখতে না পারে।
+select tablename, rowsecurity
+from pg_tables
+where schemaname = 'public' and tablename in ('profiles', 'slides');
+
+select tablename, policyname, roles, cmd
+from pg_policies
+where schemaname = 'public' and tablename in ('profiles', 'slides')
+order by tablename, cmd;

@@ -4,10 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>HalvenMotos | Ride Out</title>
-  <meta name="description" content="HalvenMotos superbikes in four satin pearl paints: magenta satin, deep sapphire, cocoa copper and violet pearl.">
+  <meta name="description" content="HalvenMotos — a rider gallery. Add your bike, share your story, ride out.">
   <link rel="icon" href="data:,">
   <script>document.documentElement.classList.add('js');</script>
-  <link rel="preconnect" href="https://images.higgs.ai" crossorigin>
   <link rel="preconnect" href="https://pjvmcspwnpmdtjmpypyf.supabase.co" crossorigin>
   <!-- username/password লগইন, ডাটাবেস ও ছবি স্টোরেজের জন্য Supabase লাইব্রেরি -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -31,11 +30,19 @@
     <!-- উপরের ডট প্যাটার্ন (শুধু সাজসজ্জা) -->
     <div class="dots" id="dots" aria-hidden="true"></div>
 
-    <!-- বড় লেখা: RIDE OUT / Taswaf / Mead / Himal / Jihad / Omor — স্লাইড অনুযায়ী JS বদলায় -->
+    <!-- বড় লেখা: RIDE OUT — প্রতিটি রাইডারের নাম স্লাইড অনুযায়ী JS বসায় -->
     <h1 class="word" id="word">
       <span class="sr-only">Ride out</span>
       <svg id="wordSvg" viewBox="0 0 1357 198.5" preserveAspectRatio="none" overflow="visible" aria-hidden="true"></svg>
     </h1>
+
+    <!-- সাইট ফ্রেশ থাকলে (কোনো স্লাইড না থাকলে) এই অংশ দেখানো হয় -->
+    <section class="emptyState" id="emptyState" hidden aria-labelledby="emptyTitle">
+      <p class="emptyKicker">HalvenMotos<sup>®</sup></p>
+      <h2 class="emptyTitle" id="emptyTitle">No bikes on the wall yet</h2>
+      <p class="emptyBody">Be the first rider. Add a photo of your bike and it will live in the carousel.</p>
+      <a class="emptyCta" href="profile.html">Upload your bike</a>
+    </section>
 
     <!-- বাইকের ছবি এই ক্যানভাসে আঁকা হয় (WebGL/2D) -->
     <canvas class="bikeCanvas" id="bikeCanvas" aria-hidden="true"></canvas>
@@ -47,7 +54,7 @@
       <p class="logo">HalvenMotos<sup>®</sup></p>
     </header>
 
-    <!-- সার্চ বক্স: mead, taswaf, himal, jihad, omor লিখলে সেই বাইকে যাবে -->
+    <!-- সার্চ বক্স: রাইডারের নাম বা বাইকের নাম লিখলে সেই স্লাইডে যায় -->
     <div class="searchBox">
       <input id="searchInput" type="search" placeholder="Search..." aria-label="Search bike" autocomplete="off">
       <a class="srcLink" href="https://github.com/Amit-hasan7/bro-z" target="_blank" rel="noopener noreferrer">Source</a>

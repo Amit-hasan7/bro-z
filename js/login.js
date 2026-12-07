@@ -160,6 +160,10 @@
   });
 
   async function init() {
+    // ?mode=signup লিংক থেকে এলে সরাসরি "Sign up" ট্যাব খোলা থাকে
+    const initialMode = new URLSearchParams(location.search).get('mode');
+    setMode(initialMode === 'signup' ? 'signup' : 'signin');
+
     if (!sb) {
       setMsg('Supabase is not configured. Add your project URL and anon key in js/config.js.', 'err');
       submitBtn.disabled = true;

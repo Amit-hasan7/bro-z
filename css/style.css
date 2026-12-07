@@ -780,3 +780,73 @@
     .hero.tall.tablet .specIcon{width:22px}
     .hero.tall.tablet .specLabel{font-size:15px}
     .hero.tall.tablet .specValue{font-size:18px;margin-top:5px}
+
+    /* ===== Empty state: সাইটে যখন কোনো স্লাইড নেই ===== */
+    .js .hero.pending .emptyState{opacity:0}
+    /* স্লাইড থাকলে ক্যারোসেলের কন্ট্রোল দেখাও, খালি থাকলে লুকাও */
+    .hero.is-empty .arrow,
+    .hero.is-empty .storyBtn,
+    .hero.is-empty .specPanel,
+    .hero.is-empty .searchBox,
+    .hero.is-empty .dots,
+    .hero.is-empty .dragSurface,
+    .hero.is-empty .bikeCanvas{display:none}
+    /* কমিউনিটি স্লাইড এলে স্ট্যাটিক RIDE OUT লেখা লুকিয়ে যাবে (রাইডারের নাম আসবে) */
+    .hero.has-slides #wordRideOut{opacity:0}
+
+    .emptyState{
+      position:absolute;
+      z-index:3;
+      left:50%;
+      top:60%;
+      transform:translate(-50%,-50%);
+      width:min(520px,calc(100% - 40px));
+      text-align:center;
+      color:#fff;
+      padding:0 8px;
+    }
+    .emptyKicker{
+      font-size:12px;
+      letter-spacing:.22em;
+      text-transform:uppercase;
+      color:rgba(255,255,255,.62);
+      margin-bottom:14px;
+    }
+    .emptyKicker sup{font-size:.62em;vertical-align:super}
+    .emptyTitle{
+      font-size:clamp(25px,4.6vw,40px);
+      line-height:1.08;
+      font-weight:560;
+      letter-spacing:-.02em;
+      text-wrap:balance;
+    }
+    .emptyBody{
+      margin:14px auto 0;
+      max-width:400px;
+      font-size:clamp(14px,1.6vw,16.5px);
+      line-height:1.5;
+      color:rgba(255,255,255,.78);
+    }
+    .emptyCta{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      margin-top:26px;
+      height:48px;
+      padding:0 28px;
+      border-radius:99px;
+      background:#fff;
+      color:#1d222b;
+      font-weight:560;
+      font-size:15px;
+      text-decoration:none;
+      box-shadow:0 10px 30px rgba(0,0,0,.28);
+      transition:transform .18s ease,box-shadow .18s ease;
+    }
+    .emptyCta:hover{transform:translateY(-1px);box-shadow:0 14px 34px rgba(0,0,0,.34)}
+    .emptyCta:active{transform:translateY(0)}
+
+    /* ছোট/লম্বা স্ক্রিনে empty state একটু নিচে */
+    .hero.short .emptyState{top:66%}
+    .hero.tall .emptyState{top:58%}
+
