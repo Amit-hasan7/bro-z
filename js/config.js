@@ -13,11 +13,11 @@
 
   // Supabase Auth needs an email, but users only type a username.
   // We build a synthetic address that is never emailed to anyone.
-  const EMAIL_DOMAIN = 'halvenmotos.local';
+  const EMAIL_DOMAIN = 'takeoff.local';
   const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
   const RESERVED = new Set([
     'admin', 'administrator', 'root', 'support', 'system',
-    'moderator', 'owner', 'help', 'halvenmotos', 'official'
+    'moderator', 'owner', 'help', 'takeoff', 'official'
   ]);
 
   function normalizeUsername(value) {

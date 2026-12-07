@@ -826,7 +826,7 @@
 
     // স্টোরি শেয়ার: স্টোরির ছবিতে বসানো লেখা ও স্পেক (এখানে বদলালে স্টোরিতেও বদলাবে)
     const STORY_WORDS = [];
-    let storyBlob = null, storyUrl = '', storyName = 'halvenmotos.png', storyIdx = 0;
+    let storyBlob = null, storyUrl = '', storyName = 'takeoff.png', storyIdx = 0;
 
     // গোল কোণা বক্স আঁকার হেল্পার
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -861,7 +861,7 @@
         ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
         ctx.font = '400 46px ' + FONT;
         // উপরে ব্র্যান্ড নাম
-        ctx.fillText('HalvenMotos®', 540, 330);
+        ctx.fillText('TakeOff®', 540, 330);
 
         // বড় লেখা ও বাইক বসানো: দুটো একসাথে মাঝামাঝি জায়গায় আনা হয়
         const tex = textures && textures[idx];
@@ -917,7 +917,7 @@
       const blob = await renderStory(storyIdx);
       if (storyModal.hidden || !blob) return;
       storyBlob = blob;
-      storyName = 'halvenmotos-' + STORY_WORDS[storyIdx].toLowerCase().replace(/\s+/g, '-') + '.png';
+      storyName = 'takeoff-' + STORY_WORDS[storyIdx].toLowerCase().replace(/\s+/g, '-') + '.png';
       if (storyUrl) URL.revokeObjectURL(storyUrl);
       storyUrl = URL.createObjectURL(blob); storyPreview.src = storyUrl;
       const canShare = canShareStory();
@@ -941,7 +941,7 @@
       document.addEventListener('keydown', e => { if (e.key === 'Escape' && !storyModal.hidden) closeStory(); });
       storyShare.addEventListener('click', async () => {
         if (!storyBlob) return;
-        try { await navigator.share({ files: [storyFile()], title: 'HalvenMotos', text: 'HalvenMotos ' + STORY_WORDS[storyIdx] }); } catch (err) {}
+        try { await navigator.share({ files: [storyFile()], title: 'TakeOff', text: 'TakeOff ' + STORY_WORDS[storyIdx] }); } catch (err) {}
       });
       storySave.addEventListener('click', () => {
         if (!storyBlob) return;
@@ -1119,7 +1119,7 @@
           ['Gearbox', cat.gearbox],
           ['Added', added],
           ['Image', res + ' px PNG'],
-          ['Source', 'Uploaded by a HalvenMotos rider']
+          ['Source', 'Uploaded by a TakeOff rider']
         ];
         if (note) catMore.splice(11, 0, ['Note', note]);
         socials.forEach(url => catMore.push(['Social', url]));
@@ -1136,7 +1136,7 @@
           ],
           story: [2, 3, 5],
           more: catMore,
-          note: 'Specs come from the HalvenMotos bike catalog and are approximate. The photo, year and note were added by the rider.'
+          note: 'Specs come from the TakeOff bike catalog and are approximate. The photo, year and note were added by the rider.'
         };
       }
 
@@ -1147,7 +1147,7 @@
         ['Engine', engine],
         ['Added', added],
         ['Image', res + ' px PNG'],
-        ['Source', 'Uploaded by a HalvenMotos rider']
+        ['Source', 'Uploaded by a TakeOff rider']
       ];
       if (note) more.splice(4, 0, ['Note', note]);
       socials.forEach(url => more.push(['Social', url]));
@@ -1164,7 +1164,7 @@
         ],
         story: [],
         more,
-        note: 'The photo and details were added by the rider. HalvenMotos does not verify them.'
+        note: 'The photo and details were added by the rider. TakeOff does not verify them.'
       };
     }
 

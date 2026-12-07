@@ -1,4 +1,4 @@
--- HalvenMotos: pre-launch wipe.
+-- TakeOff: pre-launch wipe.
 --
 -- ⚠️  DESTRUCTIVE — this deletes EVERY account, profile and slide.
 --     Run it once, right before launch. Do not run it after real users sign up.

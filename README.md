@@ -1,4 +1,4 @@
-# HalvenMotos — launch & deployment guide
+# TakeOff — launch & deployment guide
 
 A static rider gallery: users sign up with a username + password, search for their
 bike (auto-fills the model, year, engine and specs), upload a photo (background
@@ -69,7 +69,7 @@ The carousel already draws its own ground shadow, so the fade blends into it.
    `bike-slides` storage bucket.
 2. Check the verification output: both tables must show `rowsecurity = true`.
 3. **Authentication → Sign In / Providers → Email** → turn **Confirm email OFF**
-   (usernames are mapped to `@halvenmotos.local` addresses, so no real email is sent).
+   (usernames are mapped to `@takeoff.local` addresses, so no real email is sent).
 4. Keep **Allow new users to sign up** ON.
 
 ## 2) Launch-day reset (once, right before launch)
@@ -85,7 +85,7 @@ slides and photos.
 No build command. Publish directory = the folder that contains `index.html`.
 
 **Netlify (easiest):** Netlify → Add new site → **Deploy manually** → drag the unzipped
-`halvenmotos` folder into the box. To update later: Deploys → drag the folder again.
+`takeoff` folder into the box. To update later: Deploys → drag the folder again.
 
 **Cloudflare Pages:** Workers & Pages → Create → Pages → **Upload assets** → upload the folder.
 
