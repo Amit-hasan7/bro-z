@@ -681,7 +681,7 @@
     /* ডেস্কটপ (চওড়া স্ক্রিন): প্যানেলে ৬টি স্পেক এক লাইনে */
     .hero.wide .specPanel{
       bottom:calc(var(--u) * 22);
-      width:min(calc(100% - 48px),max(calc(var(--u) * 1180),840px));
+      width:min(calc(100% - 48px),max(calc(var(--u) * 1000),860px));
       padding:calc(var(--u) * 10) calc(var(--u) * 18);
       border-radius:max(12px,calc(var(--u) * 15));
     }
@@ -717,7 +717,7 @@
     /* কম উচ্চতার স্ক্রিন (যেমন আড়াআড়ি ফোন): ছোট প্যানেল */
     .hero.short .specPanel{
       bottom:6px;
-      width:min(calc(100% - 16px),900px);
+      width:min(calc(100% - 48px),780px);
       padding:5px 9px 6px;
       border-radius:10px;
     }
@@ -750,8 +750,8 @@
     /* মোবাইল (লম্বা স্ক্রিন): প্যানেলে ২ কলাম */
     .hero.tall .specPanel{
       bottom:max(8px,env(safe-area-inset-bottom,0px));
-      width:calc(100% - 16px);
-      max-width:760px;
+      width:calc(100% - 32px);
+      max-width:560px;
       padding:8px 10px 9px;
       border-radius:13px;
     }
@@ -807,8 +807,8 @@
     /* ট্যাবলেট (লম্বা ও বড় স্ক্রিন): কমপ্যাক্ট ৩ কলাম */
     .hero.tall.tablet .specPanel{
       bottom:18px;
-      width:calc(100% - 32px);
-      max-width:860px;
+      width:calc(100% - 64px);
+      max-width:700px;
       padding:14px 16px 16px;
       border-radius:16px;
     }
