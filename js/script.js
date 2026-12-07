@@ -1068,6 +1068,7 @@
     // লেখা সুরক্ষিত করা: HTML এ বসানোর আগে বিশেষ চিহ্ন এড়ানো, আর ব্যবহারকারীর নাম ছোট ও পরিষ্কার রাখা
     function esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
     function cleanText(t, n) { return String(t || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, n); }
+    function riderGroupKey(name) { return String(name || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 
     // বড় লেখার SVG: কমিউনিটি স্লাইডের নাম বসানো (লম্বা নাম হলে ফন্ট ছোট করে ফিট করা)
     function wordFontSize(name) {
@@ -1203,12 +1204,29 @@
         if (shownSpec === idx) renderSpecs(idx);
         return idx;
       }
-      const i = SLIDES.length;
-      SLIDES.push({ name, color: USER_COLORS[(i - BUILTIN) % USER_COLORS.length], bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, socials });
+      // Riders with the same display name are kept together so searching that
+      // name shows every matching slide side by side in the carousel.
+      const groupKey = riderGroupKey(name);
+      let i = SLIDES.length;
+      for (let j = SLIDES.length - 1; j >= 0; j--) {
+        if (riderGroupKey(SLIDES[j].name) === groupKey) { i = j + 1; break; }
+      }
+      const color = USER_COLORS[i % USER_COLORS.length];
+      SLIDES.splice(i, 0, { name, color, bounds: [0, 0, 1, 1], marks: [], userId: rec.user_id, url, socials });
+      TEX_SCALE.splice(i, 0, 1.5);
+      BIKES.splice(i, 0, userBike(name, bike, rec, profile));
+      STORY_WORDS.splice(i, 0, name);
+      SEARCH_KEYS.splice(i, 0, keys);
+      if (textures) textures.splice(i, 0, null);
       COUNT = SLIDES.length;
-      TEX_SCALE.push(1.5); BIKES.push(userBike(name, bike, rec, profile)); STORY_WORDS.push(name); SEARCH_KEYS.push(keys);
-      if (textures && !textures[i]) textures[i] = null;
-      addWordGroup(i, name);
+      // Keep the slide the visitor is currently looking at in place.
+      if (i <= pos) pos += 1;
+      if (move) { if (move.from >= i) move.from += 1; if (move.to >= i) move.to += 1; }
+      if (shownSpec >= i) shownSpec += 1;
+      if (storyIdx >= i) storyIdx += 1;
+      // Texture indices shifted; in-flight loads verify SLIDES[i].url before writing.
+      loadingTex.clear();
+      rebuildWords();
       updateEmptyState();
       if (COUNT === 1) { shownSpec = -1; pos = 0; renderSpecs(0); requestLayout(); }
       return i;

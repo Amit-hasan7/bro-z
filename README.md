@@ -31,6 +31,8 @@ README.md  supabase-reset.sql
 5. Bikes that are not in the catalog still work: type the details by hand and the
    old information bar (Rider, Bike, Year, Engine…) is shown.
 6. The carousel search box also finds a slide by make (`yamaha`), model or cc.
+7. Riders with the same display name are placed next to each other, so searching
+   that name shows all of their slides side by side.
 
 **No database change is needed.** The profile page saves the catalog's exact bike
 name, and the carousel looks the specs up again from `js/bike-catalog.js`.
